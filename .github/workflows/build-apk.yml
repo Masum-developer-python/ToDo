@@ -1,195 +1,26 @@
-No teammates to show
-
-Create your first teammate
-Persistent agents that work for you.
-
-No projects
-
-Tue, Dec 22 6:28 PM
-
-18778.jpg
-
-
-স্ক্রিনশট থেকে বোঝা যাচ্ছে #২ আর #৩ প্রায় ৩০ সেকেন্ডে ব্যর্থ হয়েছে। #৪ আর #৫ এখনও কিউতে। এত তাড়াতাড়ি ব্যর্থ হওয়ায় কম্পাইলের আগেই কোনো ধাপে সমস্যা হয়েছে মনে হচ্ছে। তবে কারণ লগ ছাড়া নিশ্চিত বলতে পারছি না।
-
-সম্ভাব্য কারণ
-ফোল্ডার-কাঠামো নষ্ট হওয়া: ফোন থেকে আপলোডে app/ ও src/ ফোল্ডারের ফাইলগুলো এক জায়গায় জড়ো হয়ে যেতে পারে। তখন gradle assembleDebug প্রকল্পই খুঁজে পায় না। এটাই সবচেয়ে সম্ভাব্য কারণ।
-
-ওয়ার্কফ্লো ফাইলের লেখা ভুল: পেস্ট করার সময় ইন্ডেন্টেশন নষ্ট হলে (Create build-apk.yml-এর ব্যর্থতাও এমন হতে পারে) পুরো ফাইলই অবৈধ হয়।
-
-Android সেটআপ বা কোড কম্পাইল: এগুলো সাধারণত এক মিনিটের বেশি সময় নেয়, তাই এত দ্রুত ব্যর্থতার সঙ্গে কম মেলে।
-
-লগ কীভাবে দেখাবেন
-#৪ বা #৫ শেষ হওয়া পর্যন্ত অপেক্ষা করুন। সেগুলো একই কোড নিয়ে চলছে, তাই ফল একই আসার কথা।
-
-যেকোনো ❌ রান (যেমন #৩) খুলুন।
-
-build জবে ট্যাপ করুন। যে ধাপের পাশে লাল ✖ আছে, সেটি খুলুন।
-
-লগের শেষ ১০–১৫ লাইন কপি করে পাঠান। ধাপের নামও জানান, যেমন "Build debug APK" বা "Run actions/checkout"।
-
-এর মধ্যে repository-র মূল পাতায় (Code ট্যাব) দেখে নিন, settings.gradle.kts, build.gradle.kts ও app ফোল্ডার একদম উপরের স্তরে আছে কি না। app ফোল্ডারের ভেতরে src/main/... থাকার কথা। না থাকলে ফাইলগুলো ঠিক কাঠামোতে আবার তুলতে হবে।
-
-লগ পেলে ঠিক কোন ভুল সেটা জানিয়ে সংশোধিত ফাইল দেব।
-
-
-18779.jpg
-
-
-
-PlannerApp_Android
-ZIP
-
-build-apk
-YAML
-স্ক্রিনশট অনুযায়ী পাঁচটি রানই ব্যর্থ হয়েছে, প্রতিটি প্রায় ২৬–৩৩ সেকেন্ডে। লগ না দেখে আমি কোন ধাপ ভেঙেছে বলতে পারছি না। তাই একটি নতুন build-apk.yml দিলাম, যেটা ব্যর্থ হলেই কারণ স্পষ্ট দেখাবে। YAML-এর গঠন যাচাই করেছি, কিন্তু GitHub-এ চালিয়ে দেখিনি।
-
-নতুন ফাইল কী করে
-ফাইলের তালিকা ছাপে: প্রথম ধাপে রিপোজিটরির সব ফাইলের তালিকা লগে ছাপে, যাতে আপলোডের পর ফোল্ডার-কাঠামো ঠিক আছে কি না দেখা যায়।
-
-প্রজেক্ট খুঁজে নেয়: settings.gradle.kts যেকোনো ফোল্ডারে থাকলেও খুঁজে নিয়ে সেখান থেকে বিল্ড চালায়। যেমন জিপসহ PlannerApp/ নামের ফোল্ডার আপলোড হয়ে গেলেও কাজ করবে।
-
-না পেলে পরিষ্কার বার্তা: ফাইল না পেলে স্পষ্ট ইংরেজি বার্তা দিয়ে থামে।
-
-Gradle-এর ত্রুটির বিবরণ: বিল্ড ধাপ --stacktrace দিয়ে চলে, তাই ত্রুটির পুরো বিবরণ আসে।
-
-ধাপ
-GitHub-এ .github/workflows/build-apk.yml ফাইলটি খুলে সম্পাদনা (পেন্সিল আইকন) চাপুন।
-
-পুরনো লেখা মুছে নতুন ফাইলের পুরো লেখা পেস্ট করে Commit করুন। ইন্ডেন্টেশন (বাঁ দিকের ফাঁকা) যেন নষ্ট না হয়।
-
-Actions → Build APK → Run workflow চাপুন।
-
-আবার ব্যর্থ হলে রানটি খুলে build জবের লাল ধাপটি বের করুন। ওই ধাপের শেষ ১৫ লাইন এবং "Show files and find project" ধাপের ফাইল-তালিকাটি পাঠান।
-
-এখনও জানি না আপনার রিপোজিটরিতে ফাইলগুলো ঠিক কাঠামোতে আছে কি না। ফোন থেকে ফোল্ডারসহ আপলোড অনেক সময় ভেঙে যায়। এই লগ দিলে সেটা বোঝা যাবে।
-
-Today 1:16 AM
-[===] 10% Computing updates...
-
-972Warning: Failed to find package 'tools'
-
-973/home/runner/work/_actions/android-actions/setup-android/v3/dist/index.js:1823
-
-974                error = new Error(The process '${this.toolPath}' failed with exit code ${this.processExitCode});
-
-975                        ^
-
-976
-
-977Error: The process '/usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager' failed with exit code 1
-
-978    at ExecState._setResult (/home/runner/work/_actions/android-actions/setup-android/v3/dist/index.js:1823:25)
-
-979    at ExecState.CheckComplete (/home/runner/work/_actions/android-actions/setup-android/v3/dist/index.js:1806:18)
-
-980    at ChildProcess.<anonymous> (/home/runner/work/_actions/android-actions/setup-android/v3/dist/index.js:1700:27)
-
-981    at ChildProcess.emit (node:events:514:28)
-
-982    at maybeClose (node:internal/child_process:1172:16)
-
-983    at ChildProcess._handle.onexit (node:internal/child_process:335:5)
-
-984
-
-985Node.js v24.22.1
-
-Run gradle/actions/setup-gradle@v4
-0s Build debug APK
-0s Run actions/upload-artifact@v4
-0s Post Run actions/setup-java@v4
-1s Post Run actions/checkout@v4
-0s Complete job
-0s
-
-
-
-PlannerApp_Android
-ZIP
-
-build-apk
-YAML
-কারণ পাওয়া গেছে, আর এটা আমাদের কোডের ভুল নয়। বিল্ডের আগের "Set up Android SDK" ধাপেই কাজ ভেঙেছে। সংশোধিত build-apk.yml দিলাম। YAML-এর গঠন যাচাই করেছি, কিন্তু GitHub-এ চালিয়ে দেখিনি।
-
-কী হয়েছিল
-android-actions/setup-android@v3 ডিফল্টভাবে tools ও platform-tools প্যাকেজ নামাতে চায়। Google এখন tools প্যাকেজটি আর দেয় না, তাই sdkmanager "Failed to find package 'tools'" বলে থেমে যায় । অনেক প্রজেক্টে এই একই সময়ে একই ত্রুটি এসেছে। সমাধান হলো tools বাদ দিয়ে শুধু platform-tools চাওয়া ।
-
-পরিবর্তন
-ওই ধাপটি এখন এরকম:
-
-yaml
-- uses: android-actions/setup-android@v3
-  with:
-    packages: 'platform-tools'
-বাকি ধাপ আগের মতোই। রানারে Android SDK আগে থেকেই /usr/local/lib/android/sdk পথে থাকে, তাই এতে কাজ চলার কথা ।
-
-কী করবেন
-GitHub-এ .github/workflows/build-apk.yml ফাইলটি পেন্সিল আইকন দিয়ে খুলুন।
-
-পুরনো লেখা মুছে নতুন ফাইলের পুরো লেখা পেস্ট করে Commit করুন। ইন্ডেন্টেশন যেন নষ্ট না হয়।
-
-Actions → Build APK → Run workflow চাপুন।
-
-আগের ফাইল-তালিকার ধাপটি পার হয়েছে, তাই আপনার ফোল্ডার-কাঠামো ঠিক আছে বলে মনে হচ্ছে। এরপর যদি Build debug APK ধাপে ব্যর্থ হয়, ওই ধাপের শেষ ১৫–২০ লাইন পাঠান। সেটা Kotlin বা Gradle কোডের ভুল হলে আমি ঠিক করে দেব।
-
-গিটহাব অ্যাকশনস ওয়াইএমএল ফাইল ঠিক করো
-Computer
-গিটহাব অ্যাকশনস ফাইলে এই পরিবর্তন করে দিয়েছি
-বিল্ড সফল হয়েছে কিনা দেখতে স্ক্রিনশট পাঠাচ্ছি
-পরের ধাপে বিল্ড ফেইল করলে কী করব
-সম্পূর্ণ সংশোধিত ওয়াকফ্লো কোডটি আবার দাও
-
-⠋
-⠙
-⠹
-⠸
-⠼
-⠴
-⠦
-⠧
-⠇
-⠏
-Put Perplexity Computer to work
-Computer operates a full browser and terminal to write, run, and test real code for you. Upgrade to Pro to run code in Computer.
-
-
 name: Build APK
 on:
   workflow_dispatch:
-  push:
-    branches: [ main, master ]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Show files and find project
-        run: |
-          echo "--- repository files ---"
-          find . -not -path './.git/*' -type f | head -80
-          P=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
-          if [ -z "$P" ]; then echo "ERROR: settings.gradle.kts not found. Upload the project with its folders."; exit 1; fi
-          echo "PROJECT_DIR=$(dirname "$P")" >> "$GITHUB_ENV"
-
+      - name: Find project folder
+        run: echo PROJECT_DIR=$(dirname $(find . -name settings.gradle.kts -not -path "./.git/*" | head -1)) >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
+          java-version: 17
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools'
-
+          packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.2'
-
+          gradle-version: 8.2
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --stacktrace
-
       - uses: actions/upload-artifact@v4
         with:
           name: planner-apk
