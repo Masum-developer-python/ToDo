@@ -9,10 +9,25 @@ android {
         applicationId = "com.example.prayertimes"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
+        versionName = "3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("planner.p12")
+            storePassword = "planner123"
+            keyAlias = "planner"
+            keyPassword = "planner123"
+            storeType = "pkcs12"
+        }
+    }
+    buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("fixed")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
