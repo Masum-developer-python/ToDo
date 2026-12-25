@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">নামাজ ও কাজ</string>
     <string name="widget_desc">আজকের নামাজের সময় ও কাজের ছোট গ্রাফ</string>
-    <string name="task_widget_desc">আজকের কাজের তালিকা</string>
+    <string name="task_widget_desc">গ্রাফ + কাজের তালিকা (৫×৩)</string>
 </resources>

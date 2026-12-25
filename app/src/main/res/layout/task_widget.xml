@@ -1,49 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="12dp"
+    android:orientation="vertical" android:padding="6dp"
     android:background="@drawable/widget_bg">
 
     <LinearLayout
-        android:id="@+id/task_head"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical">
 
-        <TextClock
-            android:id="@+id/task_clock"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:format12Hour="h:mm" android:format24Hour="HH:mm"
-            android:textColor="#172444" android:textSize="40sp" android:textStyle="bold" />
-
         <LinearLayout
-            android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:orientation="vertical"
-            android:layout_marginStart="12dp">
-            <TextView android:id="@+id/task_date"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#172444" android:textSize="14sp" android:textStyle="bold"
-                android:singleLine="true" />
-            <TextView android:id="@+id/task_next"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#8B0000" android:textSize="12sp" android:singleLine="true" />
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="vertical" android:minWidth="80dp">
+            <TextView android:id="@+id/tw_day"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#172444" android:textSize="16sp" android:textStyle="bold" android:singleLine="true" />
+            <TextView android:id="@+id/tw_wd"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#556677" android:textSize="13sp" android:singleLine="true" />
         </LinearLayout>
 
-        <TextView android:id="@+id/task_add"
-            android:layout_width="40dp" android:layout_height="40dp"
-            android:background="@drawable/add_bg" android:gravity="center"
-            android:text="＋" android:textColor="#FFFFFF" android:textSize="22sp"
-            android:contentDescription="কাজ যোগ করুন" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <TextClock
+                android:id="@+id/tw_clock"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:format12Hour="h:mm a" android:format24Hour="h:mm a"
+                android:textColor="#0B1A3D" android:textSize="34sp" android:textStyle="bold"
+                android:shadowColor="#FFFFFF" android:shadowRadius="4" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="end" android:maxWidth="130dp">
+            <TextView android:id="@+id/tw_next"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#8B0000" android:textSize="10sp" android:singleLine="true" />
+            <TextView android:id="@+id/tw_task"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#24396C" android:textSize="10sp" android:singleLine="true" />
+            <LinearLayout
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/tw_back"
+                    android:layout_width="30dp" android:layout_height="26dp" android:gravity="center"
+                    android:text="‹" android:textSize="22sp" android:textColor="#24396C" android:textStyle="bold"
+                    android:contentDescription="আগের সময়" />
+                <TextView android:id="@+id/tw_reset"
+                    android:layout_width="wrap_content" android:layout_height="26dp" android:gravity="center"
+                    android:text="এখন" android:textSize="11sp" android:textColor="#8B0000" android:textStyle="bold"
+                    android:paddingStart="3dp" android:paddingEnd="3dp" />
+                <TextView android:id="@+id/tw_fwd"
+                    android:layout_width="30dp" android:layout_height="26dp" android:gravity="center"
+                    android:text="›" android:textSize="22sp" android:textColor="#24396C" android:textStyle="bold"
+                    android:contentDescription="পরের সময়" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <FrameLayout
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:layout_marginTop="6dp">
-        <ListView android:id="@+id/task_list"
-            android:layout_width="match_parent" android:layout_height="match_parent"
-            android:divider="#E3E9F3" android:dividerHeight="1dp" />
-        <TextView android:id="@+id/task_empty"
-            android:layout_width="match_parent" android:layout_height="match_parent"
-            android:gravity="center" android:text="আজকের সব কাজ শেষ বা কোনো কাজ নেই"
-            android:textColor="#667788" android:textSize="14sp" />
-    </FrameLayout>
+    <ImageView android:id="@+id/tw_img"
+        android:layout_width="match_parent" android:layout_height="84dp"
+        android:scaleType="fitCenter" android:contentDescription="@string/widget_desc" />
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="horizontal" android:layout_marginTop="2dp">
+        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+            <ListView android:id="@+id/task_list"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:divider="#E3E9F3" android:dividerHeight="1dp" />
+            <TextView android:id="@+id/task_empty"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:text="আজকের সব কাজ শেষ বা কোনো কাজ নেই"
+                android:textColor="#667788" android:textSize="13sp" />
+        </FrameLayout>
+        <LinearLayout
+            android:layout_width="34dp" android:layout_height="match_parent"
+            android:orientation="vertical" android:gravity="center">
+            <TextView android:id="@+id/tw_up"
+                android:layout_width="30dp" android:layout_height="26dp" android:gravity="center"
+                android:text="▲" android:textSize="14sp" android:textColor="#24396C"
+                android:contentDescription="উপরে" />
+            <TextView android:id="@+id/tw_add"
+                android:layout_width="30dp" android:layout_height="30dp" android:gravity="center"
+                android:background="@drawable/add_bg" android:text="＋" android:textSize="18sp"
+                android:textColor="#FFFFFF" android:contentDescription="কাজ যোগ করুন" />
+            <TextView android:id="@+id/tw_down"
+                android:layout_width="30dp" android:layout_height="26dp" android:gravity="center"
+                android:text="▼" android:textSize="14sp" android:textColor="#24396C"
+                android:contentDescription="নিচে" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

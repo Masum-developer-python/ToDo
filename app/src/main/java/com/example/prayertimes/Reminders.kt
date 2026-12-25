@@ -71,10 +71,10 @@ object Reminders {
                 val role = if (j.parent) "parent" else if (p != null) "sub" else "normal"
                 if (role == "sub" && p!!.status != "done") continue
                 val style = if (j.rem == "n" || j.rem == "a") j.rem else cfg.style
-                val range = WidgetRenderer.bn(j.at + (if (j.end.isNotEmpty()) "–" + j.end else ""))
+                val range = WidgetRenderer.bn(it.at + (if (it.end.isNotEmpty()) "–" + it.end else ""))
                 val text = (if (cfg.lead > 0) WidgetRenderer.bn("${cfg.lead}") + " মিনিট পরে শুরু · " else "") + range
                 val title = (if (role == "sub") p!!.job.title + " › " else "") + it.label
-                out.add(Ev("t", j.id, date, epoch(date, it.startH, tz) - cfg.lead * 60_000L, title, text, j.color, style, role))
+                out.add(Ev("t", it.sid, date, epoch(date, it.startH, tz) - cfg.lead * 60_000L, title, text, j.color, style, role))
             }
             if (cfg.pray) {
                 for (pr in Planner.prayers(ctx, date)) {
@@ -161,7 +161,7 @@ object Reminders {
         if (id == "test") return false
         return try {
             if (kind == "t") {
-                val it = Planner.today(ctx, date).firstOrNull { x -> x.job.id == id }
+                val it = Planner.today(ctx, date).firstOrNull { x -> x.sid == id }
                 it == null || it.status.isNotEmpty()
             } else {
                 Planner.prayers(ctx, date).firstOrNull { x -> x.key == id }?.status?.isNotEmpty() == true

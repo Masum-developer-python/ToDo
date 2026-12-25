@@ -13,17 +13,24 @@ object Planner {
         val id: String, val title: String, val start: String, val until: String,
         val at: String, val end: String, val color: Int, val repeat: String,
         val week: Set<Int>, val month: Set<Int>, val dates: Set<String>, val tags: Map<String, String>,
-        val parent: Boolean = false, val pid: String = "", val rem: String = ""
+        val parent: Boolean = false, val pid: String = "", val rem: String = "",
+        val slots: List<Slot> = emptyList()
     )
 
-    class Item(val job: Job, val date: String, val status: String) {
+    /** একই কাজের আলাদা সময় (যেমন কিছু বারে ৬টায়, কিছু বারে ৯টায়) */
+    class Slot(val at: String, val end: String, val days: Set<Int>)
+
+    class Item(
+        val job: Job, val date: String, val status: String,
+        val at: String = job.at, val end: String = job.end, val sid: String = job.id
+    ) {
         val label: String
             get() {
                 val t = job.tags[date]
                 return if (t.isNullOrEmpty()) job.title else job.title + " · " + t
             }
-        val startH: Double get() = hours(job.at)
-        val endH: Double? get() = if (job.end.isEmpty()) null else hours(job.end)
+        val startH: Double get() = hours(at)
+        val endH: Double? get() = if (end.isEmpty()) null else hours(end)
     }
 
     /** একটি ওয়াক্তের সময়সীমা [a, b] (ঘণ্টা) ও ট্র্যাকারের অবস্থা (m/g/s/q/x বা খালি) */
@@ -81,6 +88,29 @@ object Planner {
         return r
     }
 
+    private fun parseSlots(a: JSONArray?): List<Slot> {
+        val out = ArrayList<Slot>()
+        if (a != null) for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            out.add(Slot(o.optString("at", "00:00"), o.optString("end"), ints(o.optJSONArray("days"))))
+        }
+        return out
+    }
+
+    private fun expand(j: Job, date: String, st: JSONObject): List<Item> {
+        if (j.slots.isEmpty()) return listOf(Item(j, date, st.optString(j.id + "@" + date, "")))
+        val wd = dow(date)
+        val multi = j.repeat == "weekly" || j.repeat == "daily"
+        val out = ArrayList<Item>()
+        j.slots.forEachIndexed { i, sl ->
+            if (!multi || sl.days.isEmpty() || wd in sl.days) {
+                val sid = if (i == 0) j.id else j.id + "~" + i
+                out.add(Item(j, date, st.optString("$sid@$date", ""), sl.at, sl.end, sid))
+            }
+        }
+        return out
+    }
+
     private fun load(ctx: Context): Pair<List<Job>, JSONObject> {
         val raw = Prefs.db(ctx) ?: return Pair(emptyList(), JSONObject())
         return try {
@@ -100,7 +130,8 @@ object Planner {
                     j.optString("id"), j.optString("title"), j.optString("start"), j.optString("until"),
                     j.optString("at", "00:00"), j.optString("end"), color, j.optString("repeat", "once"),
                     ints(j.optJSONArray("week")), ints(j.optJSONArray("month")), strs(j.optJSONArray("dates")), tags,
-                    j.optBoolean("parent", false), j.optString("pid", ""), j.optString("rem", "")
+                    j.optBoolean("parent", false), j.optString("pid", ""), j.optString("rem", ""),
+                    parseSlots(j.optJSONArray("slots"))
                 ))
             }
             Pair(list, o.optJSONObject("status") ?: JSONObject())
@@ -154,8 +185,7 @@ object Planner {
             val p = jobs.firstOrNull { it.id == j.pid && it.parent } ?: return false
             return st.optString(p.id + "@" + date, "") == "off" || covers(p)
         }
-        return jobs.filter { occurs(it, date) && !off(it) }.sortedBy { it.at }
-            .map { Item(it, date, st.optString(it.id + "@" + date, "")) }
+        return jobs.filter { occurs(it, date) && !off(it) }.flatMap { expand(it, date, st) }.sortedBy { it.at }
     }
 
     /** উইজেট থেকে কাজ শেষ চিহ্নিত: স্থানীয় কপি বদলায় এবং প্ল্যানারের জন্য অপেক্ষমাণ তালিকায় রাখে */

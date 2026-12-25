@@ -34,6 +34,13 @@ object WidgetRenderer {
 
     fun bn(s: String): String = s.map { if (it in '0'..'9') "০১২৩৪৫৬৭৮৯"[it - '0'] else it }.joinToString("")
 
+    fun weekday(iso: String): String {
+        val c = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        c.clear()
+        c.set(iso.substring(0, 4).toInt(), iso.substring(5, 7).toInt() - 1, iso.substring(8, 10).toInt())
+        return listOf("রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার")[c.get(Calendar.DAY_OF_WEEK) - 1]
+    }
+
     fun hhmm(h: Double): String {
         var hh = Math.floor(h).toInt()
         var mm = Math.round((h - hh) * 60).toInt()

@@ -71,5 +71,15 @@ object Prefs {
         sp(c).edit().putString("fired", a.toString()).apply()
     }
 
+    /** একত্রিত উইজেটের কাজের তালিকা কোথা থেকে দেখাবে (২ মিনিট পর শুরুতে ফেরে) */
+    fun listPos(c: Context): Int {
+        val s = sp(c)
+        return if (System.currentTimeMillis() - s.getLong("listAt", 0L) > 120_000L) 0 else s.getInt("listPos", 0)
+    }
+
+    fun setListPos(c: Context, v: Int) {
+        sp(c).edit().putInt("listPos", v).putLong("listAt", System.currentTimeMillis()).apply()
+    }
+
     fun db(c: Context): String? = sp(c).getString("db", null)
 }

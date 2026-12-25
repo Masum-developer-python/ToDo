@@ -73,7 +73,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun shiftPi(ctx: Context, code: Int, delta: Int, reset: Boolean): PendingIntent {
+        fun shiftPi(ctx: Context, code: Int, delta: Int, reset: Boolean): PendingIntent {
             val i = Intent(ctx, PrayerWidgetProvider::class.java).setAction(ACTION_SHIFT)
                 .putExtra("delta", delta).putExtra("reset", reset)
             return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

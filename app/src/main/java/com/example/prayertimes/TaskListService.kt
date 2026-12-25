@@ -16,30 +16,14 @@ class TaskListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
 
     class Factory(private val ctx: Context) : RemoteViewsFactory {
-        private class Row(val task: Planner.Item?, val pray: Planner.Pray?, val t: Double, val parentTitle: String = "")
-
-        private var rows: List<Row> = emptyList()
+        private var rows: List<TaskRows.Row> = emptyList()
         private var today = ""
 
         override fun onCreate() {}
 
         override fun onDataSetChanged() {
-            val s = WidgetRenderer.snap(ctx)
-            today = s.iso
-            val all = Planner.today(ctx, s.iso)
-            val parents = all.filter { it.job.parent }.associateBy { it.job.id }
-            val tl = all.filter { it.status.isEmpty() }.filter {
-                val p = parents[it.job.pid]
-                p == null || p.status == "done"
-            }.map { Row(it, null, it.startH, parents[it.job.pid]?.job?.title ?: "") }
-            val prs = Planner.prayers(ctx, s.iso)
-            val pl = ArrayList<Row>()
-            prs.filter { it.status.isEmpty() && it.a <= s.now }.forEach { pl.add(Row(null, it, it.a)) }
-            if (prs.isNotEmpty() && s.now < prs.first().a) {
-                Planner.prayers(ctx, Planner.shiftDate(s.iso, -1)).lastOrNull()
-                    ?.takeIf { it.status.isEmpty() }?.let { pl.add(Row(null, it, -1.0)) }
-            }
-            rows = (tl + pl).sortedBy { it.t }
+            today = WidgetRenderer.snap(ctx).iso
+            rows = TaskRows.build(ctx)
         }
 
         override fun onDestroy() {}
@@ -85,7 +69,7 @@ class TaskListService : RemoteViewsService() {
             }
             val rv = RemoteViews(ctx.packageName, R.layout.task_item)
             val it = tk!!
-            val time = it.job.at + (if (it.job.end.isNotEmpty()) "–" + it.job.end else "")
+            val time = it.at + (if (it.end.isNotEmpty()) "–" + it.end else "")
             val isParent = it.job.parent
             val isSub = r.parentTitle.isNotEmpty()
             rv.setTextViewText(R.id.item_dot, if (isParent) "■" else "●")
@@ -100,11 +84,11 @@ class TaskListService : RemoteViewsService() {
             } else {
                 hide(rv)
             }
-            fun fill(op: String) = Intent().putExtra("op", op).putExtra("id", it.job.id).putExtra("date", it.date)
-            rv.setOnClickFillInIntent(R.id.item_done, fill("done"))
-            rv.setOnClickFillInIntent(R.id.item_skip, fill("skip"))
-            rv.setOnClickFillInIntent(R.id.item_edit, fill("edit"))
-            rv.setOnClickFillInIntent(R.id.item_text, fill("edit"))
+            fun fill(op: String, id: String) = Intent().putExtra("op", op).putExtra("id", id).putExtra("date", it.date)
+            rv.setOnClickFillInIntent(R.id.item_done, fill("done", it.sid))
+            rv.setOnClickFillInIntent(R.id.item_skip, fill("skip", it.sid))
+            rv.setOnClickFillInIntent(R.id.item_edit, fill("edit", it.job.id))
+            rv.setOnClickFillInIntent(R.id.item_text, fill("edit", it.job.id))
             return rv
         }
 
