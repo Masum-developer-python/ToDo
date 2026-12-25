@@ -25,6 +25,44 @@ object Planner {
         val endH: Double? get() = if (job.end.isEmpty()) null else hours(job.end)
     }
 
+    /** একটি ওয়াক্তের সময়সীমা [a, b] (ঘণ্টা) ও ট্র্যাকারের অবস্থা (m/g/s/q/x বা খালি) */
+    class Pray(
+        val key: String, val name: String, val date: String, val status: String,
+        val a: Double, val b: Double, val color: Int
+    )
+
+    private fun nextDate(d: String): String {
+        val c = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        c.clear()
+        c.set(d.substring(0, 4).toInt(), d.substring(5, 7).toInt() - 1, d.substring(8, 10).toInt())
+        c.add(Calendar.DAY_OF_MONTH, 1)
+        return "%04d-%02d-%02d".format(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+    }
+
+    /** ৫ ওয়াক্ত: ফজর→সূর্যোদয়, যোহর→আসর, আসর→মাগরিব, মাগরিব→ইশা, ইশা→পরের ফজর (বা মধ্যরাত) */
+    fun prayers(ctx: Context, date: String): List<Pray> {
+        val cfg = Prefs.load(ctx)
+        fun comp(d: String) = PrayerCalc.compute(
+            cfg.lat, cfg.lon, cfg.tz, cfg.method,
+            d.substring(0, 4).toInt(), d.substring(5, 7).toInt(), d.substring(8, 10).toInt()
+        )
+        val t = comp(date)
+        val n = comp(nextDate(date))
+        val st = try { JSONObject(Prefs.db(ctx) ?: "{}").optJSONObject("pray") } catch (e: Exception) { null }
+        val end = n["fajr"]?.let { Math.min(24.0, it + 24.0) } ?: 24.0
+        fun mk(k: String, name: String, col: String, a: Double?, b: Double?): Pray? {
+            if (a == null || b == null || b <= a) return null
+            return Pray(k, name, date, st?.optString("$k@$date", "") ?: "", a, b, Color.parseColor(col))
+        }
+        return listOfNotNull(
+            mk("fajr", "ফজর", "#3949ab", t["fajr"], t["sunrise"]),
+            mk("dhuhr", "যোহর", "#a77500", t["dhuhr"], t["asrH"]),
+            mk("asr", "আসর", "#00897b", t["asrH"], t["maghrib"]),
+            mk("maghrib", "মাগরিব", "#d50000", t["maghrib"], t["isha"]),
+            mk("isha", "ইশা", "#6a1b9a", t["isha"], end)
+        )
+    }
+
     fun hours(s: String): Double {
         val p = s.split(":")
         return (p.getOrNull(0)?.toIntOrNull() ?: 0) + (p.getOrNull(1)?.toIntOrNull() ?: 0) / 60.0
@@ -107,5 +145,19 @@ object Planner {
             } catch (e: Exception) { }
         }
         Prefs.addOp(ctx, "$id@$date", value)
+    }
+
+    /** উইজেট থেকে নামাজের অবস্থা (m = মসজিদে জামাত ...) সংরক্ষণ */
+    fun setPray(ctx: Context, key: String, date: String, value: String) {
+        val raw = Prefs.db(ctx)
+        if (raw != null) {
+            try {
+                val o = JSONObject(raw)
+                val st = o.optJSONObject("pray") ?: JSONObject().also { o.put("pray", it) }
+                st.put("$key@$date", value)
+                Prefs.saveDb(ctx, o.toString())
+            } catch (e: Exception) { }
+        }
+        Prefs.addOp(ctx, "p:$key@$date", value)
     }
 }
