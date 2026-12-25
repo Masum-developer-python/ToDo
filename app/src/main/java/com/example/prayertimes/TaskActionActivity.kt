@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 
-/** উইজেটের ✓ / ✎ ট্যাপ ধরে: done = কাজ শেষ; pray_m = মসজিদে জামাত; edit/pray_edit = অ্যাপে খোলে */
+/** উইজেটের আইকন ট্যাপ ধরে কাজ করে ও সঙ্গে সঙ্গে বন্ধ হয় */
 class TaskActionActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -12,21 +12,33 @@ class TaskActionActivity : Activity() {
         val id = intent.getStringExtra("id") ?: ""
         val date = intent.getStringExtra("date") ?: ""
         val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        if (op == "done" && id.isNotEmpty() && date.isNotEmpty()) {
-            Planner.setStatus(this, id, date, "done")
-            PrayerWidgetProvider.refreshAll(this)
-        } else if (op == "pray_m" && id.isNotEmpty() && date.isNotEmpty()) {
-            Planner.setPray(this, id, date, "m")
-            PrayerWidgetProvider.refreshAll(this)
-        } else if (op == "edit" && id.isNotEmpty()) {
-            startActivity(
+        val has = id.isNotEmpty() && date.isNotEmpty()
+        when {
+            (op == "done" || op == "skip") && has -> {
+                Planner.setStatus(this, id, date, op)
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "pray_m" && has -> {
+                Planner.setPray(this, id, date, "m")
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "pray_set" && has -> {
+                val v = intent.getStringExtra("v") ?: ""
+                if (v in listOf("m", "g", "s", "q", "x")) Planner.setPray(this, id, date, v)
+                Prefs.setPrayOpen(this, "")
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "pray_open" && has -> {
+                Prefs.setPrayOpen(this, "$id@$date")
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "pray_close" -> {
+                Prefs.setPrayOpen(this, "")
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "edit" && id.isNotEmpty() -> startActivity(
                 Intent(this, MainActivity::class.java)
                     .putExtra("mode", "day").putExtra("edit", id).putExtra("date", date).addFlags(flags)
-            )
-        } else if (op == "pray_edit" && id.isNotEmpty() && date.isNotEmpty()) {
-            startActivity(
-                Intent(this, MainActivity::class.java)
-                    .putExtra("mode", "day").putExtra("pray", "$id@$date").putExtra("date", date).addFlags(flags)
             )
         }
         finish()

@@ -26,6 +26,9 @@
     <ImageView android:id="@+id/item_edit"
         android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp"
         android:src="@drawable/ic_edit" android:contentDescription="সম্পাদনা" />
+    <ImageView android:id="@+id/item_skip"
+        android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp"
+        android:src="@drawable/ic_cross_r" android:contentDescription="অনুপস্থিত" android:visibility="gone" />
     <ImageView android:id="@+id/item_done"
         android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp"
         android:src="@drawable/ic_check" android:contentDescription="শেষ" />

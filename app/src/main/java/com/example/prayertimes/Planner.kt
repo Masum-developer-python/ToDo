@@ -12,7 +12,8 @@ object Planner {
     class Job(
         val id: String, val title: String, val start: String, val until: String,
         val at: String, val end: String, val color: Int, val repeat: String,
-        val week: Set<Int>, val month: Set<Int>, val dates: Set<String>, val tags: Map<String, String>
+        val week: Set<Int>, val month: Set<Int>, val dates: Set<String>, val tags: Map<String, String>,
+        val parent: Boolean = false, val pid: String = ""
     )
 
     class Item(val job: Job, val date: String, val status: String) {
@@ -31,11 +32,11 @@ object Planner {
         val a: Double, val b: Double, val color: Int
     )
 
-    private fun nextDate(d: String): String {
+    fun shiftDate(d: String, delta: Int): String {
         val c = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         c.clear()
         c.set(d.substring(0, 4).toInt(), d.substring(5, 7).toInt() - 1, d.substring(8, 10).toInt())
-        c.add(Calendar.DAY_OF_MONTH, 1)
+        c.add(Calendar.DAY_OF_MONTH, delta)
         return "%04d-%02d-%02d".format(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
     }
 
@@ -47,7 +48,7 @@ object Planner {
             d.substring(0, 4).toInt(), d.substring(5, 7).toInt(), d.substring(8, 10).toInt()
         )
         val t = comp(date)
-        val n = comp(nextDate(date))
+        val n = comp(shiftDate(date, 1))
         val st = try { JSONObject(Prefs.db(ctx) ?: "{}").optJSONObject("pray") } catch (e: Exception) { null }
         val end = n["fajr"]?.let { Math.min(24.0, it + 24.0) } ?: 24.0
         fun mk(k: String, name: String, col: String, a: Double?, b: Double?): Pray? {
@@ -98,7 +99,8 @@ object Planner {
                 list.add(Job(
                     j.optString("id"), j.optString("title"), j.optString("start"), j.optString("until"),
                     j.optString("at", "00:00"), j.optString("end"), color, j.optString("repeat", "once"),
-                    ints(j.optJSONArray("week")), ints(j.optJSONArray("month")), strs(j.optJSONArray("dates")), tags
+                    ints(j.optJSONArray("week")), ints(j.optJSONArray("month")), strs(j.optJSONArray("dates")), tags,
+                    j.optBoolean("parent", false), j.optString("pid", "")
                 ))
             }
             Pair(list, o.optJSONObject("status") ?: JSONObject())

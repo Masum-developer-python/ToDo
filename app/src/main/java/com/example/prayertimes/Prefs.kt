@@ -49,5 +49,15 @@ object Prefs {
         sp(c).edit().putInt("shift", v.coerceIn(-12, 12)).putLong("shiftAt", System.currentTimeMillis()).apply()
     }
 
+    /** উইজেটে কোন নামাজের সারি ৫-আইকন মোডে খোলা (৯০ সেকেন্ড পর নিজে বন্ধ) */
+    fun prayOpen(c: Context): String {
+        val s = sp(c)
+        return if (System.currentTimeMillis() - s.getLong("openAt", 0L) > 90_000L) "" else (s.getString("open", "") ?: "")
+    }
+
+    fun setPrayOpen(c: Context, k: String) {
+        sp(c).edit().putString("open", k).putLong("openAt", System.currentTimeMillis()).apply()
+    }
+
     fun db(c: Context): String? = sp(c).getString("db", null)
 }
