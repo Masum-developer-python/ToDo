@@ -5,7 +5,12 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -55,8 +60,13 @@ class MainActivity : Activity() {
                 }
             }
         }
-        web.addJavascriptInterface(Bridge(applicationContext), "AndroidBridge")
+        web.addJavascriptInterface(Bridge(applicationContext, this, web), "AndroidBridge")
         load(intent)
+        Reminders.ensureChannels(this)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+        PrayerWidgetProvider.refreshAll(this)
     }
 
     @Deprecated("Deprecated in Java")
@@ -91,9 +101,10 @@ class MainActivity : Activity() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 
-    companion object { private const val REQ_FILE = 4711 }
+    companion object { private const val REQ_FILE = 4711
+        private const val REQ_NOTIF = 4712 }
 
-    class Bridge(private val ctx: Context) {
+    class Bridge(private val ctx: Context, private val act: Activity? = null, private val web: WebView? = null) {
         private fun toast(msg: String) {
             Handler(Looper.getMainLooper()).post { Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show() }
         }
@@ -112,6 +123,46 @@ class MainActivity : Activity() {
             } catch (e: Exception) { }
             PrayerWidgetProvider.refreshAll(ctx)
         }
+
+        /** নোটিফিকেশনের শব্দ/ভাইব্রেশন/লাইট ফোনের নিজস্ব সেটিংসে বদলানোর পাতা */
+        @JavascriptInterface
+        fun openNotifSettings() {
+            try {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) { toast("সেটিংস খোলা যায়নি") }
+        }
+
+        @JavascriptInterface
+        fun openBatterySettings() {
+            try {
+                ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) { toast("সেটিংস খোলা যায়নি") }
+        }
+
+        /** প্রিন্ট / PDF হিসেবে সংরক্ষণ (ফোনের প্রিন্ট ডায়ালগ) */
+        @JavascriptInterface
+        fun printPage(paper: String, margin: Boolean) {
+            val a = act ?: return
+            val w = web ?: return
+            a.runOnUiThread {
+                try {
+                    val pm = a.getSystemService(Context.PRINT_SERVICE) as PrintManager
+                    var size = if (paper.startsWith("A3")) PrintAttributes.MediaSize.ISO_A3 else PrintAttributes.MediaSize.ISO_A4
+                    if (paper.contains("landscape")) size = size.asLandscape()
+                    val m = if (margin) PrintAttributes.Margins(394, 394, 394, 394) else PrintAttributes.Margins.NO_MARGINS
+                    val attrs = PrintAttributes.Builder().setMediaSize(size).setMinMargins(m).build()
+                    pm.print("planner", w.createPrintDocumentAdapter("planner"), attrs)
+                } catch (e: Exception) {
+                    toast("প্রিন্ট শুরু করা যায়নি")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun testNotification() { Reminders.test(ctx) }
 
         /** উইজেটে ✓ চাপা কাজগুলোর তালিকা (JSON) — একবার পড়লে মুছে যায় */
         @JavascriptInterface

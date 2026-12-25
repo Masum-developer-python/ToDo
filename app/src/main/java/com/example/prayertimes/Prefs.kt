@@ -59,5 +59,17 @@ object Prefs {
         sp(c).edit().putString("open", k).putLong("openAt", System.currentTimeMillis()).apply()
     }
 
+    /** পাঠানো রিমাইন্ডারের চাবি (দ্বিতীয়বার না পাঠাতে) */
+    fun fired(c: Context): Set<String> {
+        val a = try { org.json.JSONArray(sp(c).getString("fired", "[]")) } catch (e: Exception) { org.json.JSONArray() }
+        return (0 until a.length()).map { a.optString(it) }.toSet()
+    }
+
+    fun setFired(c: Context, s: Set<String>) {
+        val a = org.json.JSONArray()
+        s.forEach { a.put(it) }
+        sp(c).edit().putString("fired", a.toString()).apply()
+    }
+
     fun db(c: Context): String? = sp(c).getString("db", null)
 }

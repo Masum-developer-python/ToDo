@@ -65,6 +65,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val t = mgr.getAppWidgetIds(ComponentName(ctx, TaskWidgetProvider::class.java))
             p.forEach { update(ctx, mgr, it) }
             t.forEach { TaskWidgetProvider.update(ctx, mgr, it) }
+            try { Reminders.cleanup(ctx); Reminders.reschedule(ctx) } catch (e: Exception) { }
             if (p.isEmpty() && t.isEmpty()) {
                 (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(refreshIntent(ctx))
             } else {

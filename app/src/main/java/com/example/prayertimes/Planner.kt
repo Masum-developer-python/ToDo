@@ -13,7 +13,7 @@ object Planner {
         val id: String, val title: String, val start: String, val until: String,
         val at: String, val end: String, val color: Int, val repeat: String,
         val week: Set<Int>, val month: Set<Int>, val dates: Set<String>, val tags: Map<String, String>,
-        val parent: Boolean = false, val pid: String = ""
+        val parent: Boolean = false, val pid: String = "", val rem: String = ""
     )
 
     class Item(val job: Job, val date: String, val status: String) {
@@ -100,7 +100,7 @@ object Planner {
                     j.optString("id"), j.optString("title"), j.optString("start"), j.optString("until"),
                     j.optString("at", "00:00"), j.optString("end"), color, j.optString("repeat", "once"),
                     ints(j.optJSONArray("week")), ints(j.optJSONArray("month")), strs(j.optJSONArray("dates")), tags,
-                    j.optBoolean("parent", false), j.optString("pid", "")
+                    j.optBoolean("parent", false), j.optString("pid", ""), j.optString("rem", "")
                 ))
             }
             Pair(list, o.optJSONObject("status") ?: JSONObject())
@@ -129,9 +129,32 @@ object Planner {
         }
     }
 
+    class Hol(val from: String, val to: String, val scope: String)
+
+    private fun holidays(ctx: Context): List<Hol> {
+        val out = ArrayList<Hol>()
+        try {
+            val a = JSONObject(Prefs.db(ctx) ?: "{}").optJSONArray("holidays") ?: return out
+            for (i in 0 until a.length()) {
+                val o = a.optJSONObject(i) ?: continue
+                out.add(Hol(o.optString("from"), o.optString("to"), o.optString("scope", "all")))
+            }
+        } catch (e: Exception) { }
+        return out
+    }
+
+    /** আজকের কাজ; ছুটির দিনের মূল কাজ ও তার ছোট কাজ বাদ */
     fun today(ctx: Context, date: String): List<Item> {
         val (jobs, st) = load(ctx)
-        return jobs.filter { occurs(it, date) }.sortedBy { it.at }
+        val hol = holidays(ctx)
+        fun covers(j: Job) = hol.any { date >= it.from && date <= it.to && (it.scope == "all" || it.scope == j.id || it.scope == j.pid) }
+        fun off(j: Job): Boolean {
+            if (!j.parent && j.pid.isEmpty()) return false
+            if (st.optString(j.id + "@" + date, "") == "off" || covers(j)) return true
+            val p = jobs.firstOrNull { it.id == j.pid && it.parent } ?: return false
+            return st.optString(p.id + "@" + date, "") == "off" || covers(p)
+        }
+        return jobs.filter { occurs(it, date) && !off(it) }.sortedBy { it.at }
             .map { Item(it, date, st.optString(it.id + "@" + date, "")) }
     }
 
