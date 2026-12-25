@@ -96,7 +96,7 @@ object WidgetRenderer {
     private class Tb(val item: Planner.Item, val s: Double, val e: Double)
 
     /** ছোট উইজেটের সময়রেখা: "এখন"-কে মাঝে রেখে আগের ১২ ও পরের ১২ ঘণ্টা (সরালে মোট ৪৮ ঘণ্টা) */
-    fun render(ctx: Context): Bitmap {
+    fun render(ctx: Context, bw: Int = TW, ratio: Double = 0.0): Bitmap {
         val cfg = Prefs.load(ctx)
         val dayMs = 86400000L
         val nowMs = System.currentTimeMillis() + (cfg.tz * 3600000).toLong()
@@ -105,10 +105,16 @@ object WidgetRenderer {
         val centerH = nowH + Prefs.shift(ctx)
         val ws = centerH - 12.0
         val we = centerH + 12.0
-        val w = TW.toFloat(); val hgt = TH.toFloat()
-        fun xs(h: Double) = ((h - ws) / 24.0 * TW).toFloat()
+        // ratio > 0 হলে গ্রাফের উচ্চতা উইজেটের জায়গার সঙ্গে মিলিয়ে বাড়ে (লম্বা উইজেটে বড় গ্রাফ)
+        val vf = if (ratio > 0) (((bw * ratio) - 86.0) / 84.0).coerceIn(1.0, 2.6).toFloat() else 1f
+        val step = 16f * vf
+        val barTop = 40f + 3 * step + 12f
+        val barBottom = barTop + 36f * vf
+        val th = Math.round(barBottom + 34f)
+        val w = bw.toFloat(); val hgt = th.toFloat()
+        fun xs(h: Double) = ((h - ws) / 24.0 * bw).toFloat()
 
-        val bmp = Bitmap.createBitmap(TW, TH, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(bw, th, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val d0 = Math.floor(ws / 24.0).toInt()
         val d1 = Math.floor(we / 24.0).toInt()
@@ -146,7 +152,6 @@ object WidgetRenderer {
             }
         }
 
-        val barTop = 100f; val barBottom = 136f
 
         // মধ্যরাতের দাগ ও তারিখ
         val dateP = paint(Color.parseColor("#172444"), 12f, true)
@@ -196,7 +201,7 @@ object WidgetRenderer {
         }
 
         // নামাজের রেখা ও লেবেল (কাজের উপরে)
-        val levels = floatArrayOf(40f, 56f, 72f, 88f)
+        val levels = floatArrayOf(40f, 40f + step, 40f + 2 * step, 40f + 3 * step)
         prayers.filter { it.h >= ws - 0.05 && it.h <= we + 0.05 }.sortedBy { it.h }.forEachIndexed { i, e ->
             val xx = xs(e.h)
             c.drawLine(xx, levels[i % 4] + 3f, xx, barBottom, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = e.color; strokeWidth = 2.5f })

@@ -18,6 +18,10 @@ class TaskWidgetProvider : AppWidgetProvider() {
         PrayerWidgetProvider.schedule(context)
     }
 
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle) {
+        update(context, manager, id)
+    }
+
     override fun onEnabled(context: Context) { PrayerWidgetProvider.schedule(context) }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -50,7 +54,12 @@ class TaskWidgetProvider : AppWidgetProvider() {
             v.setTextViewText(R.id.tw_next, "পরবর্তী: ${s.nextName} · ${WidgetRenderer.durShort(s.left)} বাকি")
             val nt = TaskRows.build(ctx).firstOrNull { it.task != null }?.task
             v.setTextViewText(R.id.tw_task, if (nt != null) "কাজ: " + WidgetRenderer.bn(nt.at) + " " + nt.label else "")
-            v.setImageViewBitmap(R.id.tw_img, WidgetRenderer.render(ctx))
+            val o = mgr.getAppWidgetOptions(id)
+            val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).let { if (it <= 0) 330 else it }
+            val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).let { if (it <= 0) 230 else it }
+            val graphH = (hDp - 12.0 - 46.0) * 0.64
+            val ratio = (graphH / (wDp - 12.0)).coerceIn(0.2, 0.9)
+            v.setImageViewBitmap(R.id.tw_img, WidgetRenderer.render(ctx, 420, ratio))
 
             val svc = Intent(ctx, TaskListService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
