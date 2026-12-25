@@ -26,5 +26,28 @@ object Prefs {
 
     fun saveDb(c: Context, json: String) { sp(c).edit().putString("db", json).apply() }
 
+    /** উইজেট থেকে করা পরিবর্তন (শেষ চিহ্ন) যা প্ল্যানারকে পরে জানাতে হবে */
+    fun addOp(c: Context, k: String, v: String) {
+        val a = try { org.json.JSONArray(sp(c).getString("ops", "[]")) } catch (e: Exception) { org.json.JSONArray() }
+        a.put(org.json.JSONObject().put("k", k).put("v", v))
+        sp(c).edit().putString("ops", a.toString()).apply()
+    }
+
+    fun takeOps(c: Context): String {
+        val s = sp(c).getString("ops", "[]") ?: "[]"
+        sp(c).edit().remove("ops").apply()
+        return s
+    }
+
+    /** ছোট উইজেটের সময়রেখার সরানো (ঘণ্টা, -১২..১২); ৫ মিনিট পর আপনাআপনি "এখন"-এ ফেরে */
+    fun shift(c: Context): Int {
+        val s = sp(c)
+        return if (System.currentTimeMillis() - s.getLong("shiftAt", 0L) > 5 * 60_000L) 0 else s.getInt("shift", 0)
+    }
+
+    fun setShift(c: Context, v: Int) {
+        sp(c).edit().putInt("shift", v.coerceIn(-12, 12)).putLong("shiftAt", System.currentTimeMillis()).apply()
+    }
+
     fun db(c: Context): String? = sp(c).getString("db", null)
 }

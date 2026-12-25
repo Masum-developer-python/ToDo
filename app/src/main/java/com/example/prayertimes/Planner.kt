@@ -94,4 +94,18 @@ object Planner {
         return jobs.filter { occurs(it, date) }.sortedBy { it.at }
             .map { Item(it, date, st.optString(it.id + "@" + date, "")) }
     }
+
+    /** উইজেট থেকে কাজ শেষ চিহ্নিত: স্থানীয় কপি বদলায় এবং প্ল্যানারের জন্য অপেক্ষমাণ তালিকায় রাখে */
+    fun setStatus(ctx: Context, id: String, date: String, value: String) {
+        val raw = Prefs.db(ctx)
+        if (raw != null) {
+            try {
+                val o = JSONObject(raw)
+                val st = o.optJSONObject("status") ?: JSONObject().also { o.put("status", it) }
+                st.put("$id@$date", value)
+                Prefs.saveDb(ctx, o.toString())
+            } catch (e: Exception) { }
+        }
+        Prefs.addOp(ctx, "$id@$date", value)
+    }
 }

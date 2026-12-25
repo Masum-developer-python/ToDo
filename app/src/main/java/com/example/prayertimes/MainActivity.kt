@@ -80,7 +80,9 @@ class MainActivity : Activity() {
     private fun load(i: Intent) {
         val mode = i.getStringExtra("mode") ?: "week"
         val add = if (i.getBooleanExtra("add", false)) "&add=1" else ""
-        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add")
+        val edit = i.getStringExtra("edit")?.let { "&edit=" + Uri.encode(it) } ?: ""
+        val date = i.getStringExtra("date")?.let { "&date=" + Uri.encode(it) } ?: ""
+        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date")
     }
 
     @Deprecated("Deprecated in Java")
@@ -109,6 +111,10 @@ class MainActivity : Activity() {
             } catch (e: Exception) { }
             PrayerWidgetProvider.refreshAll(ctx)
         }
+
+        /** উইজেটে ✓ চাপা কাজগুলোর তালিকা (JSON) — একবার পড়লে মুছে যায় */
+        @JavascriptInterface
+        fun takePending(): String = Prefs.takeOps(ctx)
 
         /** ব্যাকআপ (JSON) ও ছবি (PNG) ফোনের Downloads ফোল্ডারে সংরক্ষণ */
         @JavascriptInterface
