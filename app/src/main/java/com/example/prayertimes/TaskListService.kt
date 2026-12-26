@@ -18,11 +18,16 @@ class TaskListService : RemoteViewsService() {
     class Factory(private val ctx: Context) : RemoteViewsFactory {
         private var rows: List<TaskRows.Row> = emptyList()
         private var today = ""
+        private var lidx: org.json.JSONObject? = null
+        private var nowH = 0.0
 
         override fun onCreate() {}
 
         override fun onDataSetChanged() {
-            today = WidgetRenderer.snap(ctx).iso
+            val sn = WidgetRenderer.snap(ctx)
+            today = sn.iso
+            nowH = sn.now
+            lidx = Planner.lessonIdx(ctx)
             rows = TaskRows.build(ctx)
         }
 
@@ -104,6 +109,14 @@ class TaskListService : RemoteViewsService() {
             fun fill(op: String, id: String) = Intent().putExtra("op", op).putExtra("id", id).putExtra("date", it.date)
             rv.setOnClickFillInIntent(R.id.item_done, fill("done", it.sid))
             rv.setOnClickFillInIntent(R.id.item_skip, fill("skip", it.sid))
+            // ক্লাস কার্ড/রেফারেন্স বোতাম: কাজে কার্ড থাকলে দেখায়; শুরুর ৫ মিনিট আগে থেকে শেষ পর্যন্ত কমলা
+            if ((lidx?.optInt(it.job.id, 0) ?: 0) > 0) {
+                val endH = it.endH ?: (it.startH + 1.0)
+                val hot = nowH >= it.startH - 5.0 / 60.0 && nowH <= endH
+                rv.setViewVisibility(R.id.item_ref, android.view.View.VISIBLE)
+                rv.setInt(R.id.item_ref, "setColorFilter", android.graphics.Color.parseColor(if (hot) "#E65100" else "#5C6B8A"))
+                rv.setOnClickFillInIntent(R.id.item_ref, fill("lesson", it.job.id))
+            }
             rv.setOnClickFillInIntent(R.id.item_edit, fill("edit", it.job.id))
             rv.setOnClickFillInIntent(R.id.item_text, fill("edit", it.job.id))
             return rv

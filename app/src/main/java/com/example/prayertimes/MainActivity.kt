@@ -107,7 +107,8 @@ class MainActivity : Activity() {
         val date = i.getStringExtra("date")?.let { "&date=" + Uri.encode(it) } ?: ""
         val pray = i.getStringExtra("pray")?.let { "&pray=" + Uri.encode(it) } ?: ""
         val quick = i.getStringExtra("quick")?.let { "&quick=" + Uri.encode(it) } ?: ""
-        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick")
+        val lesson = i.getStringExtra("lesson")?.let { "&lesson=" + Uri.encode(it) } ?: ""
+        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick$lesson")
     }
 
     @Deprecated("Deprecated in Java")

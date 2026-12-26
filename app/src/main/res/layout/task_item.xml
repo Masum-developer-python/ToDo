@@ -24,12 +24,15 @@
     </LinearLayout>
 
     <ImageView android:id="@+id/item_edit"
-        android:layout_width="32dp" android:layout_height="36dp" android:padding="7dp"
+        android:layout_width="30dp" android:layout_height="36dp" android:padding="6dp"
         android:src="@drawable/ic_edit" android:contentDescription="সম্পাদনা" />
+    <ImageView android:id="@+id/item_ref"
+        android:layout_width="30dp" android:layout_height="36dp" android:padding="5dp"
+        android:src="@drawable/ic_book" android:contentDescription="ক্লাস কার্ড ও রেফারেন্স" android:visibility="gone" />
     <ImageView android:id="@+id/item_skip"
-        android:layout_width="32dp" android:layout_height="36dp" android:padding="7dp"
+        android:layout_width="30dp" android:layout_height="36dp" android:padding="6dp"
         android:src="@drawable/ic_cross_r" android:contentDescription="অনুপস্থিত" android:visibility="gone" />
     <ImageView android:id="@+id/item_done"
-        android:layout_width="32dp" android:layout_height="36dp" android:padding="6dp"
+        android:layout_width="30dp" android:layout_height="36dp" android:padding="5dp"
         android:src="@drawable/ic_check" android:contentDescription="শেষ" />
 </LinearLayout>

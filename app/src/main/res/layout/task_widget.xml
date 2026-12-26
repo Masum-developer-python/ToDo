@@ -63,9 +63,9 @@
 
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:minHeight="84dp"
+        android:minHeight="92dp"
         android:orientation="horizontal" android:layout_marginTop="2dp">
-        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="3.6">
+        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.4">
             <ListView android:id="@+id/task_list"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:divider="#E3E9F3" android:dividerHeight="1dp" />
@@ -79,32 +79,36 @@
             android:layout_marginStart="3dp"
             android:orientation="vertical" android:gravity="center">
             <LinearLayout
-                android:layout_width="match_parent" android:layout_height="20dp"
-                android:orientation="horizontal">
+                android:layout_width="match_parent" android:layout_height="34dp"
+                android:orientation="horizontal" android:gravity="center">
                 <TextView android:id="@+id/tw_up"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="▲" android:textSize="13sp" android:textColor="#24396C"
+                    android:gravity="center" android:text="▲" android:textSize="18sp" android:textColor="#24396C"
                     android:contentDescription="উপরে" />
                 <TextView android:id="@+id/tw_down"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="▼" android:textSize="13sp" android:textColor="#24396C"
+                    android:gravity="center" android:text="▼" android:textSize="18sp" android:textColor="#24396C"
                     android:contentDescription="নিচে" />
+                <TextView android:id="@+id/tw_calc"
+                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                    android:gravity="center" android:text="🧮" android:textSize="20sp"
+                    android:contentDescription="ক্যালকুলেটর" />
             </LinearLayout>
             <LinearLayout
-                android:layout_width="match_parent" android:layout_height="28dp"
+                android:layout_width="match_parent" android:layout_height="34dp"
                 android:orientation="horizontal" android:gravity="center">
                 <TextView android:id="@+id/tw_add"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:layout_margin="1dp"
+                    android:layout_margin="2dp"
                     android:gravity="center" android:background="@drawable/add_bg" android:text="＋"
-                    android:textSize="16sp" android:textColor="#FFFFFF" android:contentDescription="কাজ যোগ করুন" />
+                    android:textSize="20sp" android:textColor="#FFFFFF" android:contentDescription="কাজ যোগ করুন" />
                 <TextView android:id="@+id/tw_note"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="📝" android:textSize="15sp"
+                    android:gravity="center" android:text="📝" android:textSize="20sp"
                     android:contentDescription="ছোট নোট যোগ করুন" />
                 <TextView android:id="@+id/tw_cost"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="💰" android:textSize="15sp"
+                    android:gravity="center" android:text="💰" android:textSize="20sp"
                     android:contentDescription="আয় বা খরচ যোগ করুন" />
             </LinearLayout>
             <TextView android:id="@+id/tw_fin"

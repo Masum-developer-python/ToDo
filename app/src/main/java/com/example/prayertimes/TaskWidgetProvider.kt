@@ -109,6 +109,9 @@ class TaskWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.tw_note, quick(2100 + id * 2, "note"))
             v.setOnClickPendingIntent(R.id.tw_cost, quick(2101 + id * 2, "cost"))
             v.setOnClickPendingIntent(R.id.tw_fin, quick(2101 + id * 2, "cost"))
+            // ক্যালকুলেটর: হোম-স্ক্রিনের ওপর ভাসমান ছোট ডায়ালগ (পুরো অ্যাপ না খুলেই)
+            v.setOnClickPendingIntent(R.id.tw_calc, PendingIntent.getActivity(ctx, 2200 + id,
+                Intent(ctx, CalcActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
 
             mgr.updateAppWidget(id, v)
             mgr.notifyAppWidgetViewDataChanged(id, R.id.task_list)

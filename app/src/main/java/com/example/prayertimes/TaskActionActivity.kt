@@ -36,6 +36,10 @@ class TaskActionActivity : Activity() {
                 Prefs.setPrayOpen(this, "")
                 PrayerWidgetProvider.refreshAll(this)
             }
+            op == "lesson" && id.isNotEmpty() -> startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra("mode", "day").putExtra("lesson", id).addFlags(flags)
+            )
             op == "note_done" && has -> {
                 Planner.noteDone(this, id, date)
                 PrayerWidgetProvider.refreshAll(this)

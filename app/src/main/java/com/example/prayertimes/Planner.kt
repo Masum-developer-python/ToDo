@@ -341,4 +341,7 @@ object Planner {
         }
         return Pair(inc, out)
     }
+
+    /** কোন কাজের কতগুলো ক্লাস কার্ড আছে: {jobId: সংখ্যা} (অ্যাপ থেকে সিঙ্ক করা) */
+    fun lessonIdx(ctx: Context): JSONObject? = dbObj(ctx)?.optJSONObject("lessonIdx")
 }

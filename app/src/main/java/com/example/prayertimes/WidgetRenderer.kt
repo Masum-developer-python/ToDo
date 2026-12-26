@@ -188,6 +188,7 @@ object WidgetRenderer {
 
         // কাজের বার (সর্বোচ্চ ৩ সারি)
         val laneEnd = doubleArrayOf(-1e9, -1e9, -1e9)
+        val labelEnd = floatArrayOf(-1e9f, -1e9f, -1e9f)
         val laneH = (barBottom - barTop - 4f) / 3f
         tasks.sortedBy { it.s }.forEach { tb ->
             var l = laneEnd.indexOfFirst { it <= tb.s + 1e-6 }
@@ -202,22 +203,43 @@ object WidgetRenderer {
             c.drawRoundRect(rect, 3f, 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = tb.item.job.color; alpha = if (st.isNotEmpty()) 90 else 235
             })
-            if (x2 - x1 >= 56f) {
+            if (x2 - x1 >= 56f && x1 >= labelEnd[l]) {
+                labelEnd[l] = x2
                 val tp = android.text.TextPaint(paint(Color.WHITE, 10f, true))
                 val txt = android.text.TextUtils.ellipsize(tb.item.label, tp, x2 - x1 - 6f, android.text.TextUtils.TruncateAt.END).toString()
                 c.drawText(txt, x1 + 3f, top + laneH - 3f, tp)
             }
         }
 
-        // নামাজের রেখা ও লেবেল (কাজের উপরে)
-        val levels = floatArrayOf(40f, 40f + step, 40f + 2 * step, 40f + 3 * step)
-        prayers.filter { it.h >= ws - 0.05 && it.h <= we + 0.05 }.sortedBy { it.h }.forEachIndexed { i, e ->
+        // নামাজের রেখা: প্রতিটির পাশে ৯০° ঘোরানো (খাড়া) লেখা — "নাম সময়", বাঁ দিক থেকে ওপরে পড়া যায়।
+        // লেখা শুধু নিজের রেখার গায়ে থাকে, তাই একটির ওপর আরেকটি চাপে না। জায়গা কম হলে অক্ষর ছোট হয়
+        val zoneTop = 26f
+        val zoneBot = barTop - 4f
+        val sorted = prayers.filter { it.h >= ws - 0.05 && it.h <= we + 0.05 }.sortedBy { it.h }
+        sorted.forEach { e ->
             val xx = xs(e.h)
-            c.drawLine(xx, levels[i % 4] + 3f, xx, barBottom, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = e.color; strokeWidth = 2.5f })
-            val text = bn(e.name) + " " + h12(e.h, false)
-            val p = paint(e.color, 12.5f, true)
-            val tw = p.measureText(text)
-            c.drawText(text, (xx - tw / 2).coerceIn(4f, w - tw - 4f), levels[i % 4], p)
+            c.drawLine(xx, zoneTop, xx, barBottom, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = e.color; strokeWidth = 2.5f })
+        }
+        sorted.forEach { e ->
+            val xx = xs(e.h)
+            val label = bn(e.name.replace(" (শাফিঈ)", " শা").replace(" (হানাফী)", " হা")) + " " + h12(e.h, false)
+            var size = 11.5f
+            var pt = paint(e.color, size, true)
+            var len = pt.measureText(label)
+            val avail = zoneBot - zoneTop
+            if (len > avail) {
+                size = Math.max(8.5f, size * avail / len)
+                pt = paint(e.color, size, true)
+                len = pt.measureText(label)
+            }
+            // বাঁ পাশে বসে; একেবারে বাঁ কিনারায় হলে ডান পাশে
+            val px = if (xx - 4f - size >= 0f) xx - 4f else xx + 4f + size
+            val halo = paint(Color.WHITE, size, true).apply { style = Paint.Style.STROKE; strokeWidth = 3f }
+            c.save()
+            c.rotate(-90f, px, zoneBot)
+            c.drawText(label, px, zoneBot, halo)
+            c.drawText(label, px, zoneBot, pt)
+            c.restore()
         }
 
         // নমনীয় কাজ শেষের চিহ্ন (◆), শেষ হওয়ার সময়ে
