@@ -82,4 +82,8 @@ object Prefs {
     }
 
     fun db(c: Context): String? = sp(c).getString("db", null)
+
+    /** ক্লাস মোডের পিডিএফ-ফোল্ডারের (SAF tree) URI */
+    fun pdfTree(c: Context): String? = sp(c).getString("pdfTree", null)
+    fun setPdfTree(c: Context, v: String) { sp(c).edit().putString("pdfTree", v).apply() }
 }

@@ -71,7 +71,20 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode == REQ_FILE) {
+        if (requestCode == REQ_TREE) {
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) {
+                try {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (e: Exception) { }
+                Prefs.setPdfTree(this, uri.toString())
+                PdfStore.reset()
+                Thread {
+                    val js = "window.pdfFolderDone&&pdfFolderDone(" + JSONObject.quote(PdfStore.list(applicationContext)) + ")"
+                    runOnUiThread { web.evaluateJavascript(js, null) }
+                }.start()
+            }
+        } else if (requestCode == REQ_FILE) {
             val r = if (resultCode == RESULT_OK && data != null)
                 WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null
             fileCb?.onReceiveValue(r)
@@ -102,7 +115,13 @@ class MainActivity : Activity() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 
-    companion object { private const val REQ_FILE = 4711
+    override fun onDestroy() {
+        PdfStore.closeAll()
+        super.onDestroy()
+    }
+
+    companion object { const val REQ_TREE = 4713
+        private const val REQ_FILE = 4711
         private const val REQ_NOTIF = 4712 }
 
     class Bridge(private val ctx: Context, private val act: Activity? = null, private val web: WebView? = null) {
@@ -164,6 +183,35 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun testNotification() { Reminders.test(ctx) }
+
+        /** ক্লাস মোড: পিডিএফ-ফোল্ডার বাছাই (একবার; অনুমতি স্থায়ী থাকে) */
+        @JavascriptInterface
+        fun pickPdfFolder() {
+            val a = act ?: return
+            a.runOnUiThread {
+                try {
+                    val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                    )
+                    a.startActivityForResult(i, MainActivity.REQ_TREE)
+                } catch (e: Exception) { toast("ফোল্ডার-বাছাই খোলা যায়নি") }
+            }
+        }
+
+        @JavascriptInterface
+        fun listPdfs(): String = PdfStore.list(ctx)
+
+        /** পৃষ্ঠা আঁকা (পেছনের থ্রেডে); ফল JS-এ pdfDone(id, ok, data, n) */
+        @JavascriptInterface
+        fun pdfRender(id: Int, name: String, page: Int, width: Int) {
+            val w = web ?: return
+            Thread {
+                val r = PdfStore.render(ctx, name, page, width)
+                val js = "window.pdfDone&&pdfDone($id," + r.optBoolean("ok") + "," +
+                    JSONObject.quote(r.optString("d")) + "," + r.optInt("n", 0) + ")"
+                w.post { w.evaluateJavascript(js, null) }
+            }.start()
+        }
 
         /** উইজেটে ✓ চাপা কাজগুলোর তালিকা (JSON) — একবার পড়লে মুছে যায় */
         @JavascriptInterface
