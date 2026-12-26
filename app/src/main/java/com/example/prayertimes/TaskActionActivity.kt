@@ -36,6 +36,14 @@ class TaskActionActivity : Activity() {
                 Prefs.setPrayOpen(this, "")
                 PrayerWidgetProvider.refreshAll(this)
             }
+            op == "note_done" && has -> {
+                Planner.noteDone(this, id, date)
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "quick" -> startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra("mode", "day").putExtra("quick", intent.getStringExtra("v") ?: "note").addFlags(flags)
+            )
             op == "edit" && id.isNotEmpty() -> startActivity(
                 Intent(this, MainActivity::class.java)
                     .putExtra("mode", "day").putExtra("edit", id).putExtra("date", date).addFlags(flags)

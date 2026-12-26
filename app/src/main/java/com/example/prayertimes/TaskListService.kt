@@ -36,6 +36,23 @@ class TaskListService : RemoteViewsService() {
             val r = rows[position]
             val pr = r.pray
             val tk = r.task
+            val nt = r.note
+            if (nt != null) {
+                val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+                rv.setTextViewText(R.id.item_dot, "◆")
+                rv.setTextColor(R.id.item_dot, android.graphics.Color.parseColor("#00796b"))
+                rv.setTextViewText(R.id.item_time, WidgetRenderer.bn("সময় নেই · ${nt.done}/${nt.times} বার · ${nt.part}/${nt.mins} মি"))
+                rv.setTextViewText(R.id.item_title, nt.text)
+                rv.setImageViewResource(R.id.item_done, R.drawable.ic_check)
+                rv.setContentDescription(R.id.item_done, "একবার শেষ")
+                hide(rv)
+                val q = Intent().putExtra("op", "quick").putExtra("v", "note")
+                rv.setOnClickFillInIntent(R.id.item_done,
+                    Intent().putExtra("op", "note_done").putExtra("id", nt.id).putExtra("date", nt.a))
+                rv.setOnClickFillInIntent(R.id.item_edit, q)
+                rv.setOnClickFillInIntent(R.id.item_text, q)
+                return rv
+            }
             if (pr != null) {
                 val open = Prefs.prayOpen(ctx) == "${pr.key}@${pr.date}"
                 val day = if (pr.date == today) "" else " (গতকাল)"

@@ -215,4 +215,130 @@ object Planner {
         }
         Prefs.addOp(ctx, "p:$key@$date", value)
     }
+
+    // ---------- নমনীয় কাজ (ফিক্সড সময় নেই), শেষের চিহ্ন, আয়-খরচ ----------
+    class NoteInst(
+        val id: String, val text: String, val mins: Int, val times: Int,
+        val period: String, val a: String, val done: Int, val part: Int
+    )
+    class Mark(val atMs: Long, val text: String)
+
+    private fun dbObj(ctx: Context): JSONObject? {
+        val raw = Prefs.db(ctx) ?: return null
+        return try { JSONObject(raw) } catch (e: Exception) { null }
+    }
+
+    private fun isoFmt() = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+
+    private fun epochDay(d: String): Long {
+        val c = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        c.clear()
+        c.set(d.substring(0, 4).toInt(), d.substring(5, 7).toInt() - 1, d.substring(8, 10).toInt())
+        return Math.floorDiv(c.timeInMillis, 86400000L)
+    }
+
+    private fun nextMonthFirst(d: String): String {
+        var y = d.substring(0, 4).toInt()
+        var m = d.substring(5, 7).toInt() + 1
+        if (m > 12) { m = 1; y++ }
+        return "%04d-%02d-01".format(y, m)
+    }
+
+    /** JS-এর noteWin-এর মতো: তারিখ s-এর পিরিয়ড-উইন্ডোর শুরু (না থাকলে null) */
+    private fun noteWin(period: String, start: String, until: String, every: Int, repeat: Boolean, s: String): String? {
+        if (start.length != 10 || s < start || (until.isNotEmpty() && s > until)) return null
+        val a: String = when (period) {
+            "once" -> start
+            "day" -> s
+            "month" -> s.substring(0, 7) + "-01"
+            "week", "days" -> {
+                val len = if (period == "week") 7 else Math.max(1, every)
+                val k = Math.floorDiv(epochDay(s) - epochDay(start), len.toLong())
+                shiftDate(start, (k * len).toInt())
+            }
+            else -> return null
+        }
+        val first = if (period == "month") start.substring(0, 7) + "-01" else start
+        if (!repeat && period != "once" && a != first) return null
+        return a
+    }
+
+    /** আজকের অসম্পূর্ণ নমনীয় কাজ */
+    fun notes(ctx: Context, date: String): List<NoteInst> {
+        val o = dbObj(ctx) ?: return emptyList()
+        val na = o.optJSONArray("notes") ?: return emptyList()
+        val la = o.optJSONArray("noteLog") ?: JSONArray()
+        val out = ArrayList<NoteInst>()
+        for (i in 0 until na.length()) {
+            val n = na.optJSONObject(i) ?: continue
+            val period = n.optString("period")
+            if (period.isEmpty()) continue
+            val id = n.optString("id")
+            val a = noteWin(period, n.optString("start"), n.optString("until"),
+                n.optInt("every", 7), n.optBoolean("repeat", false), date) ?: continue
+            var done = 0
+            var part = 0
+            for (k in 0 until la.length()) {
+                val x = la.optJSONObject(k) ?: continue
+                if (x.optString("n") != id || x.optString("p") != a) continue
+                if (x.optString("t") == "done") { done++; part = 0 } else part += x.optInt("m", 0)
+            }
+            val times = Math.max(1, n.optInt("times", 1))
+            if (done >= times) continue
+            out.add(NoteInst(id, n.optString("text"), n.optInt("mins", 10), times, period, a, done, part))
+        }
+        return out
+    }
+
+    /** "একবার শেষ": noteLog-এ done যোগ + অপেক্ষমাণ তালিকায় */
+    fun noteDone(ctx: Context, id: String, pa: String) {
+        val raw = Prefs.db(ctx) ?: return
+        val at = isoFmt().format(java.util.Date())
+        try {
+            val o = JSONObject(raw)
+            val la = o.optJSONArray("noteLog") ?: JSONArray().also { o.put("noteLog", it) }
+            la.put(JSONObject().put("n", id).put("p", pa).put("t", "done").put("m", 0).put("at", at))
+            Prefs.saveDb(ctx, o.toString())
+        } catch (e: Exception) { return }
+        Prefs.addOp(ctx, "n:$id|$pa|$at", "done")
+    }
+
+    /** সময়রেখায় ◆ চিহ্নের জন্য সব সম্পন্ন-ঘটনা */
+    fun doneMarks(ctx: Context): List<Mark> {
+        val o = dbObj(ctx) ?: return emptyList()
+        val na = o.optJSONArray("notes") ?: return emptyList()
+        val la = o.optJSONArray("noteLog") ?: return emptyList()
+        val names = HashMap<String, String>()
+        for (i in 0 until na.length()) {
+            val n = na.optJSONObject(i) ?: continue
+            names[n.optString("id")] = n.optString("text")
+        }
+        val f = isoFmt()
+        val out = ArrayList<Mark>()
+        for (k in 0 until la.length()) {
+            val x = la.optJSONObject(k) ?: continue
+            if (x.optString("t") != "done") continue
+            val text = names[x.optString("n")] ?: continue
+            val ms = try { f.parse(x.optString("at"))!!.time } catch (e: Exception) { continue }
+            out.add(Mark(ms, text))
+        }
+        return out
+    }
+
+    /** এই মাসের (আয়, খরচ) */
+    fun fin(ctx: Context, date: String): Pair<Double, Double> {
+        val o = dbObj(ctx) ?: return Pair(0.0, 0.0)
+        val ea = o.optJSONArray("expenses") ?: return Pair(0.0, 0.0)
+        val ym = date.substring(0, 7)
+        var inc = 0.0
+        var out = 0.0
+        for (i in 0 until ea.length()) {
+            val x = ea.optJSONObject(i) ?: continue
+            if (!x.optString("day").startsWith(ym)) continue
+            val amt = x.optDouble("amount", 0.0)
+            if (x.optString("type") == "in") inc += amt else out += amt
+        }
+        return Pair(inc, out)
+    }
 }

@@ -4,7 +4,10 @@ import android.content.Context
 
 /** উইজেটের তালিকার সারিগুলো (কাজ + নামাজ), একত্রিত উইজেট ও স্ক্রল বোতাম একই হিসাব ব্যবহার করে */
 object TaskRows {
-    class Row(val task: Planner.Item?, val pray: Planner.Pray?, val t: Double, val parentTitle: String = "")
+    class Row(
+        val task: Planner.Item?, val pray: Planner.Pray?, val t: Double,
+        val parentTitle: String = "", val note: Planner.NoteInst? = null
+    )
 
     fun build(ctx: Context): List<Row> {
         val s = WidgetRenderer.snap(ctx)
@@ -21,6 +24,8 @@ object TaskRows {
             Planner.prayers(ctx, Planner.shiftDate(s.iso, -1)).lastOrNull()
                 ?.takeIf { it.status.isEmpty() }?.let { pl.add(Row(null, it, -1.0)) }
         }
-        return (tl + pl).sortedBy { it.t }
+        // নমনীয় কাজ (সময় নেই) সবসময় সবার ওপরে
+        val nl = Planner.notes(ctx, s.iso).map { Row(null, null, -100.0, "", it) }
+        return nl + (tl + pl).sortedBy { it.t }
     }
 }

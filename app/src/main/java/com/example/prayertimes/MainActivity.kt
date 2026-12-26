@@ -93,7 +93,8 @@ class MainActivity : Activity() {
         val edit = i.getStringExtra("edit")?.let { "&edit=" + Uri.encode(it) } ?: ""
         val date = i.getStringExtra("date")?.let { "&date=" + Uri.encode(it) } ?: ""
         val pray = i.getStringExtra("pray")?.let { "&pray=" + Uri.encode(it) } ?: ""
-        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray")
+        val quick = i.getStringExtra("quick")?.let { "&quick=" + Uri.encode(it) } ?: ""
+        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick")
     }
 
     @Deprecated("Deprecated in Java")

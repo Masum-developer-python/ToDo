@@ -53,7 +53,10 @@ class TaskWidgetProvider : AppWidgetProvider() {
             v.setTextViewText(R.id.tw_wd, WidgetRenderer.weekday(s.iso))
             v.setTextViewText(R.id.tw_next, "পরবর্তী: ${s.nextName} · ${WidgetRenderer.durShort(s.left)} বাকি")
             val nt = TaskRows.build(ctx).firstOrNull { it.task != null }?.task
-            v.setTextViewText(R.id.tw_task, if (nt != null) "কাজ: " + WidgetRenderer.bn(nt.at) + " " + nt.label else "")
+            val nn = Planner.notes(ctx, s.iso).size
+            v.setTextViewText(R.id.tw_task,
+                (if (nn > 0) WidgetRenderer.bn("◆$nn বাকি · ") else "") +
+                    (if (nt != null) "কাজ: " + WidgetRenderer.bn(nt.at) + " " + nt.label else ""))
             val o = mgr.getAppWidgetOptions(id)
             val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).let { if (it <= 0) 330 else it }
             val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).let { if (it <= 0) 230 else it }
@@ -87,6 +90,25 @@ class TaskWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.tw_fwd, PrayerWidgetProvider.shiftPi(ctx, 5002 + id * 4, 6, false))
             v.setOnClickPendingIntent(R.id.tw_up, scrollPi(ctx, 6000 + id * 2, -2))
             v.setOnClickPendingIntent(R.id.tw_down, scrollPi(ctx, 6001 + id * 2, 2))
+
+            val (inc, out) = Planner.fin(ctx, s.iso)
+            val sb = android.text.SpannableStringBuilder()
+            fun part(txt: String, col: Int) {
+                val st = sb.length
+                sb.append(txt)
+                sb.setSpan(android.text.style.ForegroundColorSpan(col), st, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            part("↓" + WidgetRenderer.money(inc), android.graphics.Color.parseColor("#1B8A3A"))
+            part(" ", 0)
+            part("↑" + WidgetRenderer.money(out), android.graphics.Color.parseColor("#D32F2F"))
+            part("\n= " + WidgetRenderer.money(inc - out), android.graphics.Color.parseColor("#172444"))
+            v.setTextViewText(R.id.tw_fin, sb)
+            fun quick(code: Int, q: String) = PendingIntent.getActivity(ctx, code,
+                Intent(ctx, MainActivity::class.java).putExtra("mode", "day").putExtra("quick", q)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), flags)
+            v.setOnClickPendingIntent(R.id.tw_note, quick(2100 + id * 2, "note"))
+            v.setOnClickPendingIntent(R.id.tw_cost, quick(2101 + id * 2, "cost"))
+            v.setOnClickPendingIntent(R.id.tw_fin, quick(2101 + id * 2, "cost"))
 
             mgr.updateAppWidget(id, v)
             mgr.notifyAppWidgetViewDataChanged(id, R.id.task_list)

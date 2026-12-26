@@ -2,34 +2,34 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:minHeight="44dp" android:paddingTop="2dp" android:paddingBottom="2dp">
+    android:minHeight="40dp" android:paddingTop="2dp" android:paddingBottom="2dp">
 
     <TextView android:id="@+id/item_dot"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="●" android:textSize="16sp" />
+        android:text="●" android:textSize="14sp" />
 
     <LinearLayout
         android:id="@+id/item_text"
         android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:orientation="vertical"
-        android:layout_marginStart="8dp">
+        android:layout_marginStart="5dp">
         <TextView android:id="@+id/item_time"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="#556677" android:textSize="12sp" android:textStyle="bold"
+            android:textColor="#556677" android:textSize="10sp" android:textStyle="bold"
             android:singleLine="true" />
         <TextView android:id="@+id/item_title"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="#172444" android:textSize="15sp"
+            android:textColor="#172444" android:textSize="14sp"
             android:singleLine="true" android:ellipsize="end" />
     </LinearLayout>
 
     <ImageView android:id="@+id/item_edit"
-        android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp"
+        android:layout_width="32dp" android:layout_height="36dp" android:padding="7dp"
         android:src="@drawable/ic_edit" android:contentDescription="সম্পাদনা" />
     <ImageView android:id="@+id/item_skip"
-        android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp"
+        android:layout_width="32dp" android:layout_height="36dp" android:padding="7dp"
         android:src="@drawable/ic_cross_r" android:contentDescription="অনুপস্থিত" android:visibility="gone" />
     <ImageView android:id="@+id/item_done"
-        android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp"
+        android:layout_width="32dp" android:layout_height="36dp" android:padding="6dp"
         android:src="@drawable/ic_check" android:contentDescription="শেষ" />
 </LinearLayout>

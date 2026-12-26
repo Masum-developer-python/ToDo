@@ -83,6 +83,15 @@ object WidgetRenderer {
     private const val TH = 166
 
     /** ১২ ঘণ্টার সময় (h:mm), ap=true হলে AM/PM সহ */
+    /** ছোট আকারে টাকার অঙ্ক (বাংলা অঙ্কে) */
+    fun money(v: Double): String {
+        val a = Math.abs(v)
+        val s = if (a >= 100000) java.lang.String.format(java.util.Locale.US, "%.1fলা", a / 100000)
+        else if (a == Math.floor(a)) java.lang.String.format(java.util.Locale.US, "%.0f", a)
+        else java.lang.String.format(java.util.Locale.US, "%.1f", a)
+        return (if (v < 0) "-" else "") + "৳" + bn(s)
+    }
+
     fun h12(h: Double, ap: Boolean): String {
         val m = (Math.round(((h % 24) + 24) % 24 * 60).toInt()) % 1440
         val hh = m / 60
@@ -209,6 +218,18 @@ object WidgetRenderer {
             val p = paint(e.color, 12.5f, true)
             val tw = p.measureText(text)
             c.drawText(text, (xx - tw / 2).coerceIn(4f, w - tw - 4f), levels[i % 4], p)
+        }
+
+        // নমনীয় কাজ শেষের চিহ্ন (◆), শেষ হওয়ার সময়ে
+        Planner.doneMarks(ctx).forEach { m ->
+            val hh = (m.atMs + (cfg.tz * 3600000).toLong() - mid0) / 3600000.0
+            if (hh < ws || hh > we) return@forEach
+            val mx = xs(hh)
+            val my = barBottom - 10f * Math.min(vf, 1.6f)
+            val r = 7f
+            val dp = Path().apply { moveTo(mx, my - r); lineTo(mx + r, my); lineTo(mx, my + r); lineTo(mx - r, my); close() }
+            c.drawPath(dp, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#00796b") })
+            c.drawPath(dp, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = Color.WHITE })
         }
 
         // ঘণ্টার দাগ ও ১২ ঘণ্টার লেবেল
