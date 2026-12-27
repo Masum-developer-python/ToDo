@@ -113,7 +113,10 @@ class TaskListService : RemoteViewsService() {
             rv.setTextViewText(R.id.item_dot, if (isParent) "■" else "●")
             rv.setTextColor(R.id.item_dot, it.job.color)
             rv.setTextViewText(R.id.item_time, WidgetRenderer.bn(time))
-            rv.setTextViewText(R.id.item_title, it.label + (if (isParent && it.status == "done") " ✓" else ""))
+            // তালিকায় সংক্ষিপ্ত নামই (না থাকলে শিরোনাম) + দিনের ট্যাগ
+            val tg = it.job.tags[it.date]
+            val nm = it.job.short.ifEmpty { it.job.title } + (if (tg.isNullOrEmpty()) "" else " · $tg")
+            rv.setTextViewText(R.id.item_title, nm + (if (isParent && it.status == "done") " ✓" else ""))
             if (isParent) {
                 rv.setViewVisibility(R.id.item_arrow, View.VISIBLE)
                 rv.setTextViewText(R.id.item_arrow, if (r.expanded) "▾" else "▸")

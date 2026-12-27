@@ -8,8 +8,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Find project folder
-        run: echo PROJECT_DIR=$(dirname $(find . -name settings.gradle.kts -not -path "./.git/*" | head -1)) >> $GITHUB_ENV
+      - name: Find project folder (ZIP থাকলে খুলে নেয়)
+        run: |
+          ZIP=$(ls *.zip 2>/dev/null | head -1)
+          if [ -n "$ZIP" ]; then
+            rm -rf _src && mkdir _src && unzip -q "$ZIP" -d _src
+            echo "PROJECT_DIR=$(dirname $(find _src -name settings.gradle.kts | head -1))" >> $GITHUB_ENV
+          else
+            echo "PROJECT_DIR=$(dirname $(find . -name settings.gradle.kts -not -path './.git/*' | head -1))" >> $GITHUB_ENV
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

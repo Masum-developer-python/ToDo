@@ -11,20 +11,36 @@ import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.widget.RemoteViews
 import org.json.JSONObject
 import java.util.Calendar
 import java.util.TimeZone
 
-/** কাজ ও নামাজের রিমাইন্ডার: নোটিফিকেশন / অ্যালার্ম, শেষ-বাদ-স্নুজ বোতামসহ */
+/**
+ * কাজ ও নামাজের রিমাইন্ডার।
+ * কাজ: (ক) কত আগে সাধারণ নোটিফিকেশন (ডিফল্ট ৩০ মিনিট, ফোনের সাউন্ড/ভাইব্রেট/সাইলেন্ট মোড মানে),
+ *       (খ) শুরুর ১-৫ মিনিট আগে স্ক্রিন-জাগানো সতর্কতা (ডিফল্ট ২ মিনিট)।
+ * নামাজ: ওয়াক্ত শুরুতে আযানের অংশ (res/raw/azan_hayya থাকলে), শেষের আগে "সালাত, সালাত" (res/raw/salat_salat থাকলে);
+ *       নোটিফিকেশনে ৫টি অবস্থা-বোতাম।
+ */
 object Reminders {
     const val ACTION_FIRE = "com.example.prayertimes.REMIND_FIRE"
     const val ACTION_DO = "com.example.prayertimes.REMIND_DO"
     const val ACTION_SNOOZE_FIRE = "com.example.prayertimes.REMIND_SNOOZE_FIRE"
-    private const val CH_N = "tasks_n"
-    private const val CH_A = "tasks_a"
-    private const val CH_P = "prayer"
+    private const val CH_N = "tasks_n2"
+    private const val CH_A = "tasks_a2"
+    private const val CH_S = "start2"
+    private const val CH_PS = "pray_start2"
+    private const val CH_PE = "pray_end2"
+    private val OLD_CH = listOf("tasks_n", "tasks_a", "prayer")
 
     class Ev(
         val kind: String, val id: String, val date: String, val whenMs: Long,
@@ -34,12 +50,12 @@ object Reminders {
         val nid: Int get() = ("$kind|$id|$date").hashCode() and 0x7FFFFF
     }
 
-    class Cfg(val on: Boolean, val lead: Int, val style: String, val snooze: Int, val pray: Boolean, val prayEnd: Boolean)
+    class Cfg(val on: Boolean, val lead: Int, val warn: Int, val style: String, val snooze: Int, val pray: Boolean, val prayEnd: Boolean)
 
     fun settings(ctx: Context): Cfg {
         val o = try { JSONObject(Prefs.db(ctx) ?: "{}").optJSONObject("rem") } catch (e: Exception) { null }
         return Cfg(
-            o?.optBoolean("on", true) ?: true, o?.optInt("lead", 0) ?: 0,
+            o?.optBoolean("on", true) ?: true, o?.optInt("lead", 30) ?: 30, o?.optInt("warn", 2) ?: 2,
             o?.optString("style", "n") ?: "n", o?.optInt("snooze", 10) ?: 10,
             o?.optBoolean("pray", true) ?: true, o?.optBoolean("prayEnd", true) ?: true
         )
@@ -62,28 +78,48 @@ object Reminders {
         for (k in 0..2) {
             val date = Planner.shiftDate(iso, k)
             val items = Planner.today(ctx, date)
-            val parents = items.filter { it.job.parent }.associateBy { it.job.id }
+            // ছোট কাজের মূল = তার সময়ের আগের সবচেয়ে কাছের মূল-কাজ-স্লট
+            fun parentOf(j: Planner.Job, startH: Double): Planner.Item? {
+                val c = items.filter { it.job.parent && it.job.id == j.pid }
+                if (c.isEmpty()) return null
+                return c.filter { it.startH <= startH + 0.001 }.maxByOrNull { it.startH } ?: c.minByOrNull { it.startH }
+            }
             for (it in items) {
                 if (it.status.isNotEmpty()) continue
                 val j = it.job
                 if (j.rem == "off") continue
-                val p = parents[j.pid]
+                val p = if (j.pid.isEmpty()) null else parentOf(j, it.startH)
                 val role = if (j.parent) "parent" else if (p != null) "sub" else "normal"
                 if (role == "sub" && p!!.status != "done") continue
                 val style = if (j.rem == "n" || j.rem == "a") j.rem else cfg.style
                 val range = WidgetRenderer.bn(it.at + (if (it.end.isNotEmpty()) "–" + it.end else ""))
-                val text = (if (cfg.lead > 0) WidgetRenderer.bn("${cfg.lead}") + " মিনিট পরে শুরু · " else "") + range
                 val title = (if (role == "sub") p!!.job.title + " › " else "") + it.label
-                out.add(Ev("t", it.sid, date, epoch(date, it.startH, tz) - cfg.lead * 60_000L, title, text, j.color, style, role))
+                val startMs = epoch(date, it.startH, tz)
+                fun txt(m: Int) = if (m > 0) WidgetRenderer.bn("$m") + " মিনিট পরে শুরু · " + range else "এখন শুরু · $range"
+                if (cfg.lead > 0) {
+                    // আগাম সতর্কতা সবসময় সাধারণ নোটিফিকেশন (ফোনের মোড মানে)
+                    out.add(Ev("t", it.sid, date, startMs - cfg.lead * 60_000L, title, txt(cfg.lead), j.color, "n", role))
+                }
+                if (cfg.warn > 0 && cfg.warn != cfg.lead) {
+                    out.add(Ev("ts", it.sid, date, startMs - cfg.warn * 60_000L, title, txt(cfg.warn), j.color, style, role))
+                } else if (cfg.lead == 0 && cfg.warn == 0) {
+                    out.add(Ev("t", it.sid, date, startMs, title, txt(0), j.color, style, role))
+                }
             }
             if (cfg.pray) {
                 for (pr in Planner.prayers(ctx, date)) {
                     if (pr.status.isNotEmpty()) continue
                     val range = WidgetRenderer.h12(pr.a, false) + "–" + WidgetRenderer.h12(pr.b, false)
                     out.add(Ev("p", pr.key, date, epoch(date, pr.a, tz), pr.name + "-এর ওয়াক্ত শুরু", "ওয়াক্ত $range", pr.color, "n", "prayer"))
-                    if (cfg.prayEnd && pr.b - pr.a >= 1.5) {
-                        out.add(Ev("pe", pr.key, date, epoch(date, pr.b - 0.5, tz),
-                            pr.name + "-এর ওয়াক্ত শেষ হতে ৩০ মিনিট বাকি", "এখনো চিহ্ন দেওয়া হয়নি", pr.color, "n", "prayer"))
+                    if (cfg.prayEnd) {
+                        if (pr.b - pr.a >= 1.5) {
+                            out.add(Ev("pe", pr.key, date, epoch(date, pr.b - 0.5, tz),
+                                "সালাত, সালাত — " + pr.name, "ওয়াক্ত শেষ হতে ৩০ মিনিট বাকি · এখনো চিহ্ন দেওয়া হয়নি", pr.color, "n", "prayer"))
+                        }
+                        if (pr.b - pr.a >= 0.5) {
+                            out.add(Ev("pf", pr.key, date, epoch(date, pr.b - 1.0 / 6.0, tz),
+                                "সালাত, সালাত — " + pr.name, "ওয়াক্ত শেষ হতে ১০ মিনিট বাকি", pr.color, "n", "prayer"))
+                        }
                     }
                 }
             }
@@ -132,16 +168,31 @@ object Reminders {
         reschedule(ctx)
     }
 
+    /** res/raw-এ আপনার দেওয়া অডিও থাকলে তার Uri, নইলে null */
+    private fun rawUri(ctx: Context, name: String): Uri? {
+        val id = ctx.resources.getIdentifier(name, "raw", ctx.packageName)
+        return if (id != 0) Uri.parse("android.resource://${ctx.packageName}/$id") else null
+    }
+
+    private fun hasRaw(ctx: Context, name: String) = ctx.resources.getIdentifier(name, "raw", ctx.packageName) != 0
+    private fun prayStartCh(ctx: Context) = CH_PS + (if (hasRaw(ctx, "azan_hayya")) "a" else "")
+    private fun prayEndCh(ctx: Context) = CH_PE + (if (hasRaw(ctx, "salat_salat")) "s" else "")
+
+    /**
+     * চ্যানেলের নতুন নাম (v2): আগের তৈরি "সাইলেন্ট" চ্যানেল পুরনো নামে আটকে ছিল, নতুন নামে শব্দ ও ভাইব্রেশন আবার চালু হয়।
+     * শব্দ USAGE_NOTIFICATION — ফোনের সাইলেন্ট/ভাইব্রেট/সাউন্ড মোড মেনে চলে।
+     */
     fun ensureChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
+        OLD_CH.forEach { try { nm.deleteNotificationChannel(it) } catch (e: Exception) { } }
         val aaN = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
         val aaA = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
         val notifUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: notifUri
-        fun ch(id: String, name: String, desc: String, color: Int, pattern: LongArray, uri: android.net.Uri, aa: AudioAttributes) {
+        fun ch(id: String, name: String, desc: String, color: Int, pattern: LongArray, uri: Uri, aa: AudioAttributes) {
             val c = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH)
             c.description = desc
             c.enableLights(true)
@@ -152,15 +203,18 @@ object Reminders {
             c.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             nm.createNotificationChannel(c)
         }
-        ch(CH_N, "কাজের রিমাইন্ডার", "কাজের সময়ে নোটিফিকেশন", Color.BLUE, longArrayOf(0, 300, 200, 300), notifUri, aaN)
+        val vib = longArrayOf(0, 300, 200, 300)
+        ch(CH_N, "কাজের আগাম রিমাইন্ডার", "কাজ শুরুর আগে সাধারণ নোটিফিকেশন", Color.BLUE, vib, notifUri, aaN)
+        ch(CH_S, "কাজ শুরুর সতর্কতা", "শুরুর ঠিক আগে — স্ক্রিন জ্বলে", Color.BLUE, longArrayOf(0, 400, 200, 400), notifUri, aaN)
         ch(CH_A, "অ্যালার্ম", "জোরালো অ্যালার্মের মতো রিমাইন্ডার", Color.RED, longArrayOf(0, 700, 300, 700, 300, 700), alarmUri, aaA)
-        ch(CH_P, "নামাজের সময়", "ওয়াক্ত শুরু ও শেষের রিমাইন্ডার", Color.GREEN, longArrayOf(0, 300, 200, 300), notifUri, aaN)
+        ch(prayStartCh(ctx), "নামাজের ওয়াক্ত শুরু", "ওয়াক্ত শুরুর রিমাইন্ডার (আযানের অংশ)", Color.GREEN, vib, rawUri(ctx, "azan_hayya") ?: notifUri, aaN)
+        ch(prayEndCh(ctx), "নামাজের ওয়াক্ত শেষ হচ্ছে", "সালাত, সালাত — শেষ সময়ের রিমাইন্ডার", Color.GREEN, vib, rawUri(ctx, "salat_salat") ?: notifUri, aaN)
     }
 
     fun isDone(ctx: Context, kind: String, id: String, date: String): Boolean {
         if (id == "test") return false
         return try {
-            if (kind == "t") {
+            if (kind.startsWith("t")) {
                 val it = Planner.today(ctx, date).firstOrNull { x -> x.sid == id }
                 it == null || it.status.isNotEmpty()
             } else {
@@ -202,8 +256,23 @@ object Reminders {
     fun test(ctx: Context) {
         ensureChannels(ctx)
         val st = settings(ctx).style
-        show(ctx, Ev("t", "test", "", System.currentTimeMillis(), "পরীক্ষা: কাজের রিমাইন্ডার",
-            "এভাবে নোটিফিকেশন আসবে", Color.parseColor("#24396C"), st, "normal"))
+        show(ctx, Ev("ts", "test", "", System.currentTimeMillis(), "পরীক্ষা: কাজের রিমাইন্ডার",
+            "এভাবে নোটিফিকেশন আসবে — শব্দ ও ভাইব্রেশন ফোনের মোড অনুযায়ী", Color.parseColor("#24396C"), st, "normal"))
+        show(ctx, Ev("p", "test", "", System.currentTimeMillis(), "পরীক্ষা: নামাজের রিমাইন্ডার",
+            "পাঁচটি বোতাম নিচে", Color.parseColor("#1B8A3A"), "n", "prayer"))
+    }
+
+    /** স্ক্রিন জ্বালায় (বন্ধ থাকলে) — সময় হলে নোটিফিকেশন চোখে পড়ার জন্য */
+    @Suppress("DEPRECATION")
+    private fun wake(ctx: Context) {
+        try {
+            val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val wl = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+                "planner:reminder"
+            )
+            wl.acquire(8_000L)
+        } catch (e: Exception) { }
     }
 
     fun show(ctx: Context, e: Ev) {
@@ -211,12 +280,17 @@ object Reminders {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (!nm.areNotificationsEnabled()) return
         ensureChannels(ctx)
-        val alarm = e.kind == "t" && e.style == "a"
-        val chan = if (e.kind != "t") CH_P else if (alarm) CH_A else CH_N
+        val isTask = e.kind.startsWith("t")
+        val alarm = isTask && e.style == "a"
+        val chan = when {
+            !isTask -> if (e.kind == "p") prayStartCh(ctx) else prayEndCh(ctx)
+            alarm -> CH_A
+            e.kind == "ts" -> CH_S
+            else -> CH_N
+        }
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, chan) else Notification.Builder(ctx)
         b.setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(e.title).setContentText(e.text)
-            .setStyle(Notification.BigTextStyle().bigText(e.text))
             .setColor(e.color).setAutoCancel(false).setShowWhen(true)
             .setCategory(if (alarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -229,39 +303,58 @@ object Reminders {
 
         val open = Intent(ctx, MainActivity::class.java).putExtra("mode", "day").putExtra("date", e.date)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        if (e.kind != "t") open.putExtra("pray", "${e.id}@${e.date}")
+        if (!isTask) open.putExtra("pray", "${e.id}@${e.date}")
         val openPi = PendingIntent.getActivity(ctx, e.nid, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         b.setContentIntent(openPi)
 
-        fun act(idx: Int, label: String, op: String, v: String = ""): Notification.Action {
+        fun actPi(idx: Int, op: String, v: String = ""): PendingIntent {
             val i = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION_DO)
                 .putExtra("op", op).putExtra("v", v).putExtra("kind", e.kind).putExtra("id", e.id)
                 .putExtra("date", e.date).putExtra("nid", e.nid).putExtra("title", e.title)
                 .putExtra("text", e.text).putExtra("color", e.color).putExtra("style", e.style).putExtra("role", e.role)
-            val pi = PendingIntent.getBroadcast(ctx, (e.nid and 0xFFFFF) * 8 + idx, i,
+            return PendingIntent.getBroadcast(ctx, (e.nid and 0xFFFFF) * 8 + idx, i,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            return Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_notif), label, pi).build()
         }
-        when {
-            e.kind != "t" -> {
-                b.addAction(act(0, "✓✓ মসজিদে", "pray", "m"))
-                b.addAction(act(1, "✓ জামাত", "pray", "g"))
-                b.addAction(act(2, "✓ একাকি", "pray", "s"))
+        fun act(idx: Int, label: String, op: String, v: String = ""): Notification.Action =
+            Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_notif), label, actPi(idx, op, v)).build()
+
+        if (!isTask) {
+            // নামাজ: ৫টি অবস্থা-বোতাম (ছোট ও বড় দুই রূপেই দেখা যায়)
+            val rv = RemoteViews(ctx.packageName, R.layout.notif_pray)
+            rv.setTextViewText(R.id.np_title, e.title)
+            rv.setTextViewText(R.id.np_text, e.text)
+            fun btn(id: Int, idx: Int, v: String, sym: String, label: String) {
+                val s = SpannableString("$sym\n$label")
+                s.setSpan(RelativeSizeSpan(1.7f), 0, sym.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                rv.setTextViewText(id, s)
+                rv.setOnClickPendingIntent(id, actPi(idx, "pray", v))
             }
-            e.role == "parent" -> {
-                b.addAction(act(0, "✓ উপস্থিত", "done"))
-                b.addAction(act(1, "✗ অনুপস্থিত", "skip"))
-                b.addAction(act(2, "⏰ স্নুজ", "snooze"))
-            }
-            e.role == "sub" -> {
-                b.addAction(act(0, "✓ হয়েছে", "done"))
-                b.addAction(act(1, "✗ অফ গেছে", "skip"))
-                b.addAction(act(2, "⏰ স্নুজ", "snooze"))
-            }
-            else -> {
-                b.addAction(act(0, "✓ শেষ", "done"))
-                b.addAction(act(1, "✗ বাদ", "skip"))
-                b.addAction(act(2, "⏰ স্নুজ", "snooze"))
+            btn(R.id.np_m, 0, "m", "✓✓", "মসজিদে")
+            btn(R.id.np_g, 1, "g", "✓", "জামাত")
+            btn(R.id.np_s, 2, "s", "✓", "একাকি")
+            btn(R.id.np_q, 3, "q", "✗", "কাজা")
+            btn(R.id.np_x, 4, "x", "✗", "হয়নি")
+            b.setStyle(Notification.DecoratedCustomViewStyle())
+            b.setCustomContentView(rv)
+            b.setCustomBigContentView(rv)
+        } else {
+            b.setStyle(Notification.BigTextStyle().bigText(e.text))
+            when (e.role) {
+                "parent" -> {
+                    b.addAction(act(0, "✓ উপস্থিত", "done"))
+                    b.addAction(act(1, "✗ অনুপস্থিত", "skip"))
+                    b.addAction(act(2, "⏰ স্নুজ", "snooze"))
+                }
+                "sub" -> {
+                    b.addAction(act(0, "✓ হয়েছে", "done"))
+                    b.addAction(act(1, "✗ অফ গেছে", "skip"))
+                    b.addAction(act(2, "⏰ স্নুজ", "snooze"))
+                }
+                else -> {
+                    b.addAction(act(0, "✓ শেষ", "done"))
+                    b.addAction(act(1, "✗ বাদ", "skip"))
+                    b.addAction(act(2, "⏰ স্নুজ", "snooze"))
+                }
             }
         }
         if (alarm) {
@@ -274,6 +367,8 @@ object Reminders {
         }
         val n = b.build()
         if (alarm) n.flags = n.flags or Notification.FLAG_INSISTENT
+        // শুরুর সতর্কতা, ওয়াক্ত শুরু ও অ্যালার্মে স্ক্রিন জ্বলে ওঠে
+        if (e.kind == "ts" || e.kind == "p" || alarm) wake(ctx)
         nm.notify(e.nid, n)
     }
 }
