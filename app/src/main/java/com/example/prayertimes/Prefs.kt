@@ -81,6 +81,29 @@ object Prefs {
         sp(c).edit().putInt("listPos", v).putLong("listAt", System.currentTimeMillis()).apply()
     }
 
+    /** উইজেটে কোন নোটের মিনিট-বাছাই সারি খোলা (৯০ সেকেন্ড) */
+    fun noteOpen(c: Context): String {
+        val s = sp(c)
+        return if (System.currentTimeMillis() - s.getLong("nOpenAt", 0L) > 90_000L) "" else (s.getString("nOpen", "") ?: "")
+    }
+
+    fun setNoteOpen(c: Context, k: String) {
+        sp(c).edit().putString("nOpen", k).putLong("nOpenAt", System.currentTimeMillis()).apply()
+    }
+
+    /** মূল কাজের ▾/▸ অবস্থা ("কাজের id@তারিখ" → ১ খোলা / ০ বন্ধ); না থাকলে -১ */
+    fun expState(c: Context, key: String): Int {
+        val o = try { org.json.JSONObject(sp(c).getString("exp", "{}")) } catch (e: Exception) { org.json.JSONObject() }
+        return if (o.has(key)) o.optInt(key, -1) else -1
+    }
+
+    fun setExp(c: Context, key: String, v: Int) {
+        var o = try { org.json.JSONObject(sp(c).getString("exp", "{}")) } catch (e: Exception) { org.json.JSONObject() }
+        if (o.length() > 150) o = org.json.JSONObject()
+        o.put(key, v)
+        sp(c).edit().putString("exp", o.toString()).apply()
+    }
+
     fun db(c: Context): String? = sp(c).getString("db", null)
 
     /** ক্লাস মোডের পিডিএফ-ফোল্ডারের (SAF tree) URI */

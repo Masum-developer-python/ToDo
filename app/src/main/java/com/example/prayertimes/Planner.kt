@@ -326,20 +326,46 @@ object Planner {
         return out
     }
 
-    /** এই মাসের (আয়, খরচ) */
-    fun fin(ctx: Context, date: String): Pair<Double, Double> {
-        val o = dbObj(ctx) ?: return Pair(0.0, 0.0)
-        val ea = o.optJSONArray("expenses") ?: return Pair(0.0, 0.0)
+    /**
+     * টাকার হিসাব: (এই মাসে হাতে এলো, এই মাসে হাত থেকে গেল, মোট হাতে আছে)।
+     * এলো = আয় + ঋণ নিলাম + ঋণের টাকা ফেরত পেলাম; গেল = খরচ + ঋণ দিলাম + ঋণ পরিশোধ।
+     */
+    fun fin(ctx: Context, date: String): Triple<Double, Double, Double> {
+        val o = dbObj(ctx) ?: return Triple(0.0, 0.0, 0.0)
+        val ea = o.optJSONArray("expenses") ?: return Triple(0.0, 0.0, 0.0)
         val ym = date.substring(0, 7)
         var inc = 0.0
         var out = 0.0
+        var hand = 0.0
         for (i in 0 until ea.length()) {
             val x = ea.optJSONObject(i) ?: continue
-            if (!x.optString("day").startsWith(ym)) continue
             val amt = x.optDouble("amount", 0.0)
-            if (x.optString("type") == "in") inc += amt else out += amt
+            val isIn = when (x.optString("type")) { "in", "lb", "rg" -> true; else -> false }
+            hand += if (isIn) amt else -amt
+            if (x.optString("day").startsWith(ym)) { if (isIn) inc += amt else out += amt }
         }
-        return Pair(inc, out)
+        return Triple(inc, out, hand)
+    }
+
+    /** ঘড়ি-বাটনে বাছা মিনিট যোগ; মোট পূর্ণ হলে একবার সম্পন্ন */
+    fun noteAddMinutes(ctx: Context, id: String, pa: String, m: Int) {
+        val inst = notes(ctx, WidgetRenderer.snap(ctx).iso).firstOrNull { it.id == id && it.a == pa } ?: return
+        val add = Math.max(1, Math.min(m, Math.max(1, inst.mins - inst.part)))
+        val raw = Prefs.db(ctx) ?: return
+        val f = isoFmt()
+        val now = System.currentTimeMillis()
+        val at1 = f.format(java.util.Date(now))
+        val at2 = f.format(java.util.Date(now + 1))
+        try {
+            val o = JSONObject(raw)
+            val la = o.optJSONArray("noteLog") ?: JSONArray().also { o.put("noteLog", it) }
+            la.put(JSONObject().put("n", id).put("p", pa).put("t", "part").put("m", add).put("at", at1))
+            val full = inst.part + add >= inst.mins
+            if (full) la.put(JSONObject().put("n", id).put("p", pa).put("t", "done").put("m", 0).put("at", at2))
+            Prefs.saveDb(ctx, o.toString())
+            Prefs.addOp(ctx, "n:$id|$pa|$at1", "p$add")
+            if (full) Prefs.addOp(ctx, "n:$id|$pa|$at2", "done")
+        } catch (e: Exception) { }
     }
 
     /** কোন কাজের কতগুলো ক্লাস কার্ড আছে: {jobId: সংখ্যা} (অ্যাপ থেকে সিঙ্ক করা) */

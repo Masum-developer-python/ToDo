@@ -40,6 +40,24 @@ class TaskActionActivity : Activity() {
                 Intent(this, MainActivity::class.java)
                     .putExtra("mode", "day").putExtra("lesson", id).addFlags(flags)
             )
+            op == "toggle" && id.isNotEmpty() && date.isNotEmpty() -> {
+                Prefs.setExp(this, "$id@$date", if (intent.getStringExtra("v") == "1") 1 else 0)
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "note_open" && has -> {
+                Prefs.setNoteOpen(this, "$id|$date")
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "note_close" -> {
+                Prefs.setNoteOpen(this, "")
+                PrayerWidgetProvider.refreshAll(this)
+            }
+            op == "note_min" && has -> {
+                val m = intent.getStringExtra("v")?.toIntOrNull() ?: 0
+                if (m > 0) Planner.noteAddMinutes(this, id, date, m)
+                Prefs.setNoteOpen(this, "")
+                PrayerWidgetProvider.refreshAll(this)
+            }
             op == "note_done" && has -> {
                 Planner.noteDone(this, id, date)
                 PrayerWidgetProvider.refreshAll(this)

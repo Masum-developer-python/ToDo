@@ -63,7 +63,7 @@
 
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:minHeight="92dp"
+        android:minHeight="104dp"
         android:orientation="horizontal" android:layout_marginTop="2dp">
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.4">
             <ListView android:id="@+id/task_list"
@@ -85,10 +85,10 @@
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                     android:gravity="center" android:text="▲" android:textSize="18sp" android:textColor="#24396C"
                     android:contentDescription="উপরে" />
-                <TextView android:id="@+id/tw_down"
+                <TextView android:id="@+id/tw_note"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="▼" android:textSize="18sp" android:textColor="#24396C"
-                    android:contentDescription="নিচে" />
+                    android:gravity="center" android:text="📝" android:textSize="20sp"
+                    android:contentDescription="ছোট নোট যোগ করুন" />
                 <TextView android:id="@+id/tw_calc"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                     android:gravity="center" android:text="🧮" android:textSize="20sp"
@@ -102,19 +102,27 @@
                     android:layout_margin="2dp"
                     android:gravity="center" android:background="@drawable/add_bg" android:text="＋"
                     android:textSize="20sp" android:textColor="#FFFFFF" android:contentDescription="কাজ যোগ করুন" />
-                <TextView android:id="@+id/tw_note"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="📝" android:textSize="20sp"
-                    android:contentDescription="ছোট নোট যোগ করুন" />
                 <TextView android:id="@+id/tw_cost"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                     android:gravity="center" android:text="💰" android:textSize="20sp"
-                    android:contentDescription="আয় বা খরচ যোগ করুন" />
+                    android:contentDescription="আয়, খরচ বা ঋণ যোগ করুন" />
+                <TextView android:id="@+id/tw_net"
+                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                    android:gravity="center" android:textSize="9sp" android:textStyle="bold" android:singleLine="true"
+                    android:textColor="#000000" android:contentDescription="হাতে আছে" />
             </LinearLayout>
-            <TextView android:id="@+id/tw_fin"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:textSize="8sp" android:maxLines="2"
-                android:textColor="#172444" android:contentDescription="এই মাসের আয় ও খরচ" />
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="34dp"
+                android:orientation="horizontal" android:gravity="center">
+                <TextView android:id="@+id/tw_down"
+                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                    android:gravity="center" android:text="▼" android:textSize="18sp" android:textColor="#24396C"
+                    android:contentDescription="নিচে" />
+                <TextView android:id="@+id/tw_fin"
+                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2"
+                    android:gravity="center" android:textSize="8sp" android:singleLine="true"
+                    android:contentDescription="এই মাসে কত এলো ও কত গেল" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

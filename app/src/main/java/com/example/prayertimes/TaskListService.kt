@@ -2,15 +2,17 @@ package com.example.prayertimes
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 
 /**
- * বড় উইজেটের তালিকা:
- * - সাধারণ কাজ: ✎ ও ✓
- * - মূল কাজ (মাদ্রাসা/কোচিং): ✎, ✗ অনুপস্থিত, ✓ উপস্থিত
- * - ছোট কাজ: মূল কাজে উপস্থিত চিহ্নের পরেই আসে; ✗ অফ গেছে, ✓ হয়েছে
- * - নামাজ: ✓✓ দ্রুত, নামে চাপলে ৫ আইকন
+ * বড় উইজেটের তালিকা। প্রতি সারিতে বাঁ ৬০% নাম ও সময়, ডান ৪০%-এ বাম থেকে পরপর ৫টি স্থির ঘর:
+ * - নামাজ: ১ ✓✓ মসজিদে, ২ ✓ জামাত, ৩ লাল ✓ একাকি, ৪ সবুজ ✗ কাজা, ৫ লাল ✗ পড়া হয়নি
+ * - অন্য কাজ: ১ ✎ সম্পাদনা, ২ ডকুমেন্ট (শুধু কার্ড থাকলে), ৩ —, ৪ ✗ অনুপস্থিত/অফ, ৫ ✓ শেষ/উপস্থিত
+ * - নমনীয় নোট: ১ ✎, ৩ ঘড়ি (মিনিট বাছাই), ৫ ✓ একবার শেষ
+ * - মূল কাজে নামের আগে ▾/▸: ভেতরের ছোট কাজ দেখান/লুকান
  */
 class TaskListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
@@ -20,6 +22,7 @@ class TaskListService : RemoteViewsService() {
         private var today = ""
         private var lidx: org.json.JSONObject? = null
         private var nowH = 0.0
+        private val slots = intArrayOf(R.id.s1, R.id.s2, R.id.s3, R.id.s4, R.id.s5)
 
         override fun onCreate() {}
 
@@ -35,60 +38,73 @@ class TaskListService : RemoteViewsService() {
 
         override fun getCount(): Int = rows.size
 
-        private fun hide(rv: RemoteViews) = rv.setViewVisibility(R.id.item_skip, android.view.View.GONE)
+        /** i-তম ঘরে আইকন (null হলে ফাঁকা কিন্তু জায়গা ধরে রাখে) */
+        private fun slot(rv: RemoteViews, i: Int, icon: Int?, desc: String = "", fill: Intent? = null, tint: String? = null) {
+            val id = slots[i]
+            if (icon == null) {
+                rv.setViewVisibility(id, View.INVISIBLE)
+                return
+            }
+            rv.setViewVisibility(id, View.VISIBLE)
+            rv.setImageViewResource(id, icon)
+            rv.setContentDescription(id, desc)
+            if (tint != null) rv.setInt(id, "setColorFilter", Color.parseColor(tint))
+            if (fill != null) rv.setOnClickFillInIntent(id, fill)
+        }
+
+        private fun act(op: String, id: String = "", date: String = "", v: String = ""): Intent =
+            Intent().putExtra("op", op).putExtra("id", id).putExtra("date", date).putExtra("v", v)
 
         override fun getViewAt(position: Int): RemoteViews {
             val r = rows[position]
             val pr = r.pray
             val tk = r.task
             val nt = r.note
+
+            // ---- নমনীয় কাজ ----
             if (nt != null) {
-                val rv = RemoteViews(ctx.packageName, R.layout.task_item)
-                rv.setTextViewText(R.id.item_dot, "◆")
-                rv.setTextColor(R.id.item_dot, android.graphics.Color.parseColor("#00796b"))
-                rv.setTextViewText(R.id.item_time, WidgetRenderer.bn("সময় নেই · ${nt.done}/${nt.times} বার · ${nt.part}/${nt.mins} মি"))
-                rv.setTextViewText(R.id.item_title, nt.text)
-                rv.setImageViewResource(R.id.item_done, R.drawable.ic_check)
-                rv.setContentDescription(R.id.item_done, "একবার শেষ")
-                hide(rv)
-                val q = Intent().putExtra("op", "quick").putExtra("v", "note")
-                rv.setOnClickFillInIntent(R.id.item_done,
-                    Intent().putExtra("op", "note_done").putExtra("id", nt.id).putExtra("date", nt.a))
-                rv.setOnClickFillInIntent(R.id.item_edit, q)
-                rv.setOnClickFillInIntent(R.id.item_text, q)
-                return rv
-            }
-            if (pr != null) {
-                val open = Prefs.prayOpen(ctx) == "${pr.key}@${pr.date}"
-                val day = if (pr.date == today) "" else " (গতকাল)"
-                if (open) {
-                    val rv = RemoteViews(ctx.packageName, R.layout.pray_choose)
-                    rv.setTextViewText(R.id.pc_name, pr.name + day)
-                    rv.setTextColor(R.id.pc_name, pr.color)
-                    fun fill(v: String) = Intent().putExtra("op", "pray_set").putExtra("id", pr.key)
-                        .putExtra("date", pr.date).putExtra("v", v)
-                    rv.setOnClickFillInIntent(R.id.pc_m, fill("m"))
-                    rv.setOnClickFillInIntent(R.id.pc_g, fill("g"))
-                    rv.setOnClickFillInIntent(R.id.pc_s, fill("s"))
-                    rv.setOnClickFillInIntent(R.id.pc_q, fill("q"))
-                    rv.setOnClickFillInIntent(R.id.pc_x, fill("x"))
-                    rv.setOnClickFillInIntent(R.id.pc_name, Intent().putExtra("op", "pray_close"))
+                val key = nt.id + "|" + nt.a
+                if (Prefs.noteOpen(ctx) == key) {
+                    val rv = RemoteViews(ctx.packageName, R.layout.note_minutes)
+                    rv.setTextViewText(R.id.nm_name, nt.text + " · মিনিট?")
+                    fun m(id: Int, min: Int) = rv.setOnClickFillInIntent(id, act("note_min", nt.id, nt.a, min.toString()))
+                    m(R.id.nm_5, 5); m(R.id.nm_10, 10); m(R.id.nm_15, 15); m(R.id.nm_30, 30)
+                    rv.setOnClickFillInIntent(R.id.nm_x, act("note_close"))
                     return rv
                 }
                 val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+                rv.setTextViewText(R.id.item_dot, "◆")
+                rv.setTextColor(R.id.item_dot, Color.parseColor("#00796b"))
+                rv.setTextViewText(R.id.item_time, WidgetRenderer.bn("সময় নেই · ${nt.done}/${nt.times} বার · ${nt.part}/${nt.mins} মি"))
+                rv.setTextViewText(R.id.item_title, nt.text)
+                val q = act("quick", v = "note")
+                slot(rv, 0, R.drawable.ic_edit, "ছোট নোট ফর্ম", q)
+                slot(rv, 1, null)
+                slot(rv, 2, R.drawable.ic_clock, "কত মিনিট করলেন", act("note_open", nt.id, nt.a))
+                slot(rv, 3, null)
+                slot(rv, 4, R.drawable.ic_check, "একবার শেষ", act("note_done", nt.id, nt.a))
+                rv.setOnClickFillInIntent(R.id.item_text, q)
+                return rv
+            }
+
+            // ---- নামাজ: পাঁচটি অপশন পরপর ----
+            if (pr != null) {
+                val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+                val day = if (pr.date == today) "" else " (গতকাল)"
                 rv.setTextViewText(R.id.item_dot, "◉")
                 rv.setTextColor(R.id.item_dot, pr.color)
                 rv.setTextViewText(R.id.item_time, WidgetRenderer.h12(pr.a, false) + "–" + WidgetRenderer.h12(pr.b, false))
                 rv.setTextViewText(R.id.item_title, pr.name + " নামাজ" + day)
-                rv.setImageViewResource(R.id.item_done, R.drawable.ic_check2)
-                rv.setContentDescription(R.id.item_done, "মসজিদে জামাত")
-                hide(rv)
-                fun fill(op: String) = Intent().putExtra("op", op).putExtra("id", pr.key).putExtra("date", pr.date)
-                rv.setOnClickFillInIntent(R.id.item_done, fill("pray_m"))
-                rv.setOnClickFillInIntent(R.id.item_edit, fill("pray_open"))
-                rv.setOnClickFillInIntent(R.id.item_text, fill("pray_open"))
+                fun f(v: String) = act("pray_set", pr.key, pr.date, v)
+                slot(rv, 0, R.drawable.ic_check2, "মসজিদে জামাত", f("m"))
+                slot(rv, 1, R.drawable.ic_check, "কয়েকজনে জামাত", f("g"))
+                slot(rv, 2, R.drawable.ic_tick_r, "একাকি", f("s"))
+                slot(rv, 3, R.drawable.ic_cross_g, "কাজা পড়া হয়েছে", f("q"))
+                slot(rv, 4, R.drawable.ic_cross_r, "পড়া হয়নি", f("x"))
                 return rv
             }
+
+            // ---- সময়ের কাজ: সাধারণ / মূল / ছোট ----
             val rv = RemoteViews(ctx.packageName, R.layout.task_item)
             val it = tk!!
             val time = it.at + (if (it.end.isNotEmpty()) "–" + it.end else "")
@@ -97,28 +113,31 @@ class TaskListService : RemoteViewsService() {
             rv.setTextViewText(R.id.item_dot, if (isParent) "■" else "●")
             rv.setTextColor(R.id.item_dot, it.job.color)
             rv.setTextViewText(R.id.item_time, WidgetRenderer.bn(time))
-            rv.setTextViewText(R.id.item_title, if (isSub) r.parentTitle + " › " + it.label else it.label)
-            rv.setImageViewResource(R.id.item_done, R.drawable.ic_check)
-            rv.setContentDescription(R.id.item_done, if (isParent) "উপস্থিত" else if (isSub) "হয়েছে" else "শেষ")
-            if (isParent || isSub) {
-                rv.setViewVisibility(R.id.item_skip, android.view.View.VISIBLE)
-                rv.setContentDescription(R.id.item_skip, if (isParent) "অনুপস্থিত" else "অফ গেছে")
-            } else {
-                hide(rv)
+            rv.setTextViewText(R.id.item_title, it.label + (if (isParent && it.status == "done") " ✓" else ""))
+            if (isParent) {
+                rv.setViewVisibility(R.id.item_arrow, View.VISIBLE)
+                rv.setTextViewText(R.id.item_arrow, if (r.expanded) "▾" else "▸")
+                rv.setOnClickFillInIntent(R.id.item_arrow, act("toggle", it.job.id, today, if (r.expanded) "0" else "1"))
             }
-            fun fill(op: String, id: String) = Intent().putExtra("op", op).putExtra("id", id).putExtra("date", it.date)
-            rv.setOnClickFillInIntent(R.id.item_done, fill("done", it.sid))
-            rv.setOnClickFillInIntent(R.id.item_skip, fill("skip", it.sid))
-            // ক্লাস কার্ড/রেফারেন্স বোতাম: কাজে কার্ড থাকলে দেখায়; শুরুর ৫ মিনিট আগে থেকে শেষ পর্যন্ত কমলা
+            if (isSub) rv.setViewVisibility(R.id.item_indent, View.VISIBLE)
+
+            val edit = act("edit", it.job.id, it.date)
+            slot(rv, 0, R.drawable.ic_edit, "সম্পাদনা", edit)
+            // ডকুমেন্ট: কাজে ক্লাস কার্ড সেট থাকলেই; শুরুর ৫ মিনিট আগে থেকে কমলা
             if ((lidx?.optInt(it.job.id, 0) ?: 0) > 0) {
                 val endH = it.endH ?: (it.startH + 1.0)
                 val hot = nowH >= it.startH - 5.0 / 60.0 && nowH <= endH
-                rv.setViewVisibility(R.id.item_ref, android.view.View.VISIBLE)
-                rv.setInt(R.id.item_ref, "setColorFilter", android.graphics.Color.parseColor(if (hot) "#E65100" else "#5C6B8A"))
-                rv.setOnClickFillInIntent(R.id.item_ref, fill("lesson", it.job.id))
-            }
-            rv.setOnClickFillInIntent(R.id.item_edit, fill("edit", it.job.id))
-            rv.setOnClickFillInIntent(R.id.item_text, fill("edit", it.job.id))
+                slot(rv, 1, R.drawable.ic_doc, "ক্লাস কার্ড ও রেফারেন্স", act("lesson", it.job.id), if (hot) "#E65100" else "#5C6B8A")
+            } else slot(rv, 1, null)
+            slot(rv, 2, null)
+            val canMark = !isSub || r.parentDone
+            if ((isParent || isSub) && canMark) {
+                slot(rv, 3, R.drawable.ic_cross_r, if (isParent) "অনুপস্থিত" else "অফ গেছে", act("skip", it.sid, it.date))
+            } else slot(rv, 3, null)
+            if (canMark) {
+                slot(rv, 4, R.drawable.ic_check, if (isParent) "উপস্থিত" else if (isSub) "হয়েছে" else "শেষ", act("done", it.sid, it.date))
+            } else slot(rv, 4, null)
+            rv.setOnClickFillInIntent(R.id.item_text, edit)
             return rv
         }
 

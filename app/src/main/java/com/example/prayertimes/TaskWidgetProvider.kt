@@ -91,7 +91,7 @@ class TaskWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.tw_up, scrollPi(ctx, 6000 + id * 2, -2))
             v.setOnClickPendingIntent(R.id.tw_down, scrollPi(ctx, 6001 + id * 2, 2))
 
-            val (inc, out) = Planner.fin(ctx, s.iso)
+            val (inc, out, hand) = Planner.fin(ctx, s.iso)
             val sb = android.text.SpannableStringBuilder()
             fun part(txt: String, col: Int) {
                 val st = sb.length
@@ -101,14 +101,15 @@ class TaskWidgetProvider : AppWidgetProvider() {
             part("↓" + WidgetRenderer.money(inc), android.graphics.Color.parseColor("#1B8A3A"))
             part(" ", 0)
             part("↑" + WidgetRenderer.money(out), android.graphics.Color.parseColor("#D32F2F"))
-            part("\n= " + WidgetRenderer.money(inc - out), android.graphics.Color.parseColor("#172444"))
             v.setTextViewText(R.id.tw_fin, sb)
+            v.setTextViewText(R.id.tw_net, "= " + WidgetRenderer.money(hand))
             fun quick(code: Int, q: String) = PendingIntent.getActivity(ctx, code,
                 Intent(ctx, MainActivity::class.java).putExtra("mode", "day").putExtra("quick", q)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), flags)
             v.setOnClickPendingIntent(R.id.tw_note, quick(2100 + id * 2, "note"))
             v.setOnClickPendingIntent(R.id.tw_cost, quick(2101 + id * 2, "cost"))
             v.setOnClickPendingIntent(R.id.tw_fin, quick(2101 + id * 2, "cost"))
+            v.setOnClickPendingIntent(R.id.tw_net, quick(2101 + id * 2, "cost"))
             // ক্যালকুলেটর: হোম-স্ক্রিনের ওপর ভাসমান ছোট ডায়ালগ (পুরো অ্যাপ না খুলেই)
             v.setOnClickPendingIntent(R.id.tw_calc, PendingIntent.getActivity(ctx, 2200 + id,
                 Intent(ctx, CalcActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
