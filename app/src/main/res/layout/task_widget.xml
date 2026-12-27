@@ -24,8 +24,8 @@
                 android:id="@+id/tw_clock"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:format12Hour="h:mm a" android:format24Hour="h:mm a"
-                android:textColor="#0B1A3D" android:textSize="30sp" android:textStyle="bold"
+                android:format12Hour="h:mm" android:format24Hour="h:mm"
+                android:textColor="#0B1A3D" android:textSize="40sp" android:textStyle="bold"
                 android:singleLine="true" android:includeFontPadding="false"
                 android:shadowColor="#FFFFFF" android:shadowRadius="4" />
         </FrameLayout>
@@ -59,7 +59,7 @@
     </LinearLayout>
 
     <ImageView android:id="@+id/tw_img"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.8"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.17"
         android:scaleType="fitCenter" android:contentDescription="@string/widget_desc" />
 
     <LinearLayout

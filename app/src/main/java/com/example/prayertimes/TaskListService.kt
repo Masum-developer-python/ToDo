@@ -15,9 +15,11 @@ import android.widget.RemoteViewsService
  * - মূল কাজে নামের আগে ▾/▸: ভেতরের ছোট কাজ দেখান/লুকান
  */
 class TaskListService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
 
-    class Factory(private val ctx: Context) : RemoteViewsFactory {
+    class Factory(private val ctx: Context, private val wid: Int) : RemoteViewsFactory {
+        private var sc = 1.0f
         private var rows: List<TaskRows.Row> = emptyList()
         private var today = ""
         private var lidx: org.json.JSONObject? = null
@@ -30,6 +32,13 @@ class TaskListService : RemoteViewsService() {
         override fun onDataSetChanged() {
             val sn = WidgetRenderer.snap(ctx)
             today = sn.iso
+            // উইজেট বড় করলে তালিকার লেখা ও বোতামও বড় (১.০ – ১.৪ গুণ)
+            try {
+                val o = android.appwidget.AppWidgetManager.getInstance(ctx).getAppWidgetOptions(wid)
+                val w = o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).let { if (it <= 0) 330 else it }
+                val hh = o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).let { if (it <= 0) 230 else it }
+                sc = Math.max(1.0, Math.min(1.4, Math.min(hh / 230.0, w / 330.0))).toFloat()
+            } catch (e: Exception) { sc = 1.0f }
             nowH = sn.now
             lidx = Planner.lessonIdx(ctx)
             ldates = Planner.lessonDates(ctx)
@@ -52,6 +61,18 @@ class TaskListService : RemoteViewsService() {
             rv.setContentDescription(id, desc)
             if (tint != null) rv.setInt(id, "setColorFilter", Color.parseColor(tint))
             if (fill != null) rv.setOnClickFillInIntent(id, fill)
+        }
+
+        private fun scaleRow(rv: RemoteViews) {
+            if (sc <= 1.01f) return
+            val sp = android.util.TypedValue.COMPLEX_UNIT_SP
+            rv.setTextViewTextSize(R.id.item_title, sp, 12.5f * sc)
+            rv.setTextViewTextSize(R.id.item_time, sp, 9.5f * sc)
+            rv.setTextViewTextSize(R.id.item_dot, sp, 13f * sc)
+            rv.setTextViewTextSize(R.id.item_arrow, sp, 15f * sc)
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                for (id in slots) rv.setViewLayoutHeight(id, 36f * sc, android.util.TypedValue.COMPLEX_UNIT_DIP)
+            }
         }
 
         private fun act(op: String, id: String = "", date: String = "", v: String = ""): Intent =
@@ -88,6 +109,7 @@ class TaskListService : RemoteViewsService() {
                     return rv
                 }
                 val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+                scaleRow(rv)
                 rv.setTextViewText(R.id.item_dot, "◆")
                 rv.setTextColor(R.id.item_dot, Color.parseColor("#00796b"))
                 rv.setTextViewText(R.id.item_time, WidgetRenderer.bn("সময় নেই · ${nt.done}/${nt.times} বার · ${nt.part}/${nt.mins} মি"))
@@ -105,6 +127,7 @@ class TaskListService : RemoteViewsService() {
             // ---- নামাজ: পাঁচটি অপশন পরপর ----
             if (pr != null) {
                 val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+                scaleRow(rv)
                 val day = if (pr.date == today) "" else " (গতকাল)"
                 rv.setTextViewText(R.id.item_dot, "◉")
                 rv.setTextColor(R.id.item_dot, pr.color)
@@ -121,6 +144,7 @@ class TaskListService : RemoteViewsService() {
 
             // ---- সময়ের কাজ: সাধারণ / মূল / ছোট ----
             val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+            scaleRow(rv)
             val it = tk!!
             val time = it.at + (if (it.end.isNotEmpty()) "–" + it.end else "")
             val isParent = it.job.parent

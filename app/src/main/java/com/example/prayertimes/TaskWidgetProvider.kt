@@ -61,7 +61,13 @@ class TaskWidgetProvider : AppWidgetProvider() {
             val o = mgr.getAppWidgetOptions(id)
             val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).let { if (it <= 0) 330 else it }
             val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).let { if (it <= 0) 230 else it }
-            val graphH = (hDp - 12.0 - 46.0) * 0.64
+            // বড় করলে ঘড়ি ও নিচের কাজের তালিকা বড় হয়; গ্রাফ সর্বোচ্চ ~৫৪% জায়গা নেয়
+            val f = Math.max(1.0, Math.min(1.4, Math.min(hDp / 230.0, wDp / 330.0)))
+            v.setTextViewTextSize(R.id.tw_clock, android.util.TypedValue.COMPLEX_UNIT_SP, (40.0 * f).toFloat())
+            v.setTextViewTextSize(R.id.tw_day, android.util.TypedValue.COMPLEX_UNIT_SP, (16.0 * f).toFloat())
+            val avail = hDp - 12.0 - (14.0 + 40.0 * f)
+            val listH = Math.max(112.0, avail * 0.46)
+            val graphH = avail - listH
             val ratio = (graphH / (wDp - 12.0)).coerceIn(0.2, 0.9)
             v.setImageViewBitmap(R.id.tw_img, WidgetRenderer.render(ctx, 420, ratio))
 
