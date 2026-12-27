@@ -21,6 +21,7 @@ class TaskListService : RemoteViewsService() {
         private var rows: List<TaskRows.Row> = emptyList()
         private var today = ""
         private var lidx: org.json.JSONObject? = null
+        private var ldates: org.json.JSONObject? = null
         private var nowH = 0.0
         private val slots = intArrayOf(R.id.s1, R.id.s2, R.id.s3, R.id.s4, R.id.s5)
 
@@ -31,6 +32,7 @@ class TaskListService : RemoteViewsService() {
             today = sn.iso
             nowH = sn.now
             lidx = Planner.lessonIdx(ctx)
+            ldates = Planner.lessonDates(ctx)
             rows = TaskRows.build(ctx)
         }
 
@@ -54,6 +56,19 @@ class TaskListService : RemoteViewsService() {
 
         private fun act(op: String, id: String = "", date: String = "", v: String = ""): Intent =
             Intent().putExtra("op", op).putExtra("id", id).putExtra("date", date).putExtra("v", v)
+
+        /** ওই কাজের ওই তারিখের (বা তারিখহীন) ক্লাস কার্ড আছে কি */
+        private fun hasCard(job: String, date: String): Boolean {
+            val a = ldates?.optJSONArray(job)
+            if (a != null) {
+                for (i in 0 until a.length()) {
+                    val v = a.optString(i)
+                    if (v == "*" || v == date) return true
+                }
+                return false
+            }
+            return (lidx?.optInt(job, 0) ?: 0) > 0
+        }
 
         override fun getViewAt(position: Int): RemoteViews {
             val r = rows[position]
@@ -127,7 +142,7 @@ class TaskListService : RemoteViewsService() {
             val edit = act("edit", it.job.id, it.date)
             slot(rv, 0, R.drawable.ic_edit, "সম্পাদনা", edit)
             // ডকুমেন্ট: কাজে ক্লাস কার্ড সেট থাকলেই; শুরুর ৫ মিনিট আগে থেকে কমলা
-            if ((lidx?.optInt(it.job.id, 0) ?: 0) > 0) {
+            if (hasCard(it.job.id, it.date)) {
                 val endH = it.endH ?: (it.startH + 1.0)
                 val hot = nowH >= it.startH - 5.0 / 60.0 && nowH <= endH
                 slot(rv, 1, R.drawable.ic_doc, "ক্লাস কার্ড ও রেফারেন্স", act("lesson", it.job.id), if (hot) "#E65100" else "#5C6B8A")

@@ -370,4 +370,7 @@ object Planner {
 
     /** কোন কাজের কতগুলো ক্লাস কার্ড আছে: {jobId: সংখ্যা} (অ্যাপ থেকে সিঙ্ক করা) */
     fun lessonIdx(ctx: Context): JSONObject? = dbObj(ctx)?.optJSONObject("lessonIdx")
+
+    /** কোন কাজের কোন তারিখে ক্লাস কার্ড আছে: {jobId: ["২০২৬-..", "*" (তারিখহীন)]} */
+    fun lessonDates(ctx: Context): JSONObject? = dbObj(ctx)?.optJSONObject("lessonDates")
 }
