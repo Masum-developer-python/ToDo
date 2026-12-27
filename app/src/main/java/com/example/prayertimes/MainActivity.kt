@@ -70,14 +70,6 @@ class MainActivity : Activity() {
         UpdateJobService.schedule(this)
     }
 
-    override fun onResume() {
-        super.onResume()
-        // অ্যাপ খুললে ৬ ঘণ্টার বেশি আগে চেক হলে নতুন সংস্করণ দেখে
-        if (Prefs.updMode(this) != "off" && System.currentTimeMillis() - Prefs.updLast(this) > 6 * 3600_000L) {
-            val ctx = applicationContext
-            Thread { try { Updater.background(ctx) } catch (e: Exception) { } }.start()
-        }
-    }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

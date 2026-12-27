@@ -6,30 +6,55 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.util.Log
+import java.util.Calendar
 
-/** দিনে দুবার (ইন্টারনেট থাকলে) নতুন সংস্করণ খোঁজে */
 class UpdateJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val ctx = applicationContext
         Thread {
-            try { Updater.background(ctx) } catch (e: Exception) { }
-            jobFinished(params, false)
+            val p = ctx.getSharedPreferences("daily_update", Context.MODE_PRIVATE)
+            if (Prefs.updMode(ctx) != "off") {
+                p.edit().putLong("attempt", System.currentTimeMillis()).commit()
+                try { Updater.background(ctx) } catch (e: Exception) { Log.w("DailyUpdate", "Check failed", e) }
+            }
+            android.os.Handler(mainLooper).post {
+                jobFinished(params, false)
+                schedule(ctx, true)
+            }
         }.start()
         return true
     }
 
-    override fun onStopJob(params: JobParameters): Boolean = true
+    override fun onStopJob(params: JobParameters): Boolean = false
 
     companion object {
-        fun schedule(ctx: Context) {
-            val js = ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
-            if (Prefs.updMode(ctx) == "off") { js.cancel(4242); return }
-            val info = JobInfo.Builder(4242, ComponentName(ctx, UpdateJobService::class.java))
-                .setPeriodic(12 * 3600_000L)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPersisted(true)
-                .build()
-            js.schedule(info)
+        fun schedule(ctx: Context, replace: Boolean = false) {
+            try {
+                val js = ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+                val id = 4243
+                js.cancel(4242)
+                if (Prefs.updMode(ctx) == "off") { js.cancel(id); return }
+                if (!replace && js.getPendingJob(id) != null) return
+                val now = Calendar.getInstance()
+                val morning = (now.clone() as Calendar).apply {
+                    set(Calendar.HOUR_OF_DAY, 6)
+                    set(Calendar.MINUTE, 30)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                val last = Calendar.getInstance().apply {
+                    timeInMillis = ctx.getSharedPreferences("daily_update", Context.MODE_PRIVATE).getLong("attempt", 0L)
+                }
+                if (last.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
+                    last.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)) morning.add(Calendar.DAY_OF_YEAR, 1)
+                val job = JobInfo.Builder(id, ComponentName(ctx, UpdateJobService::class.java))
+                    .setMinimumLatency((morning.timeInMillis - now.timeInMillis).coerceAtLeast(0L))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPersisted(true)
+                    .build()
+                js.schedule(job)
+            } catch (e: Exception) { Log.w("DailyUpdate", "Could not schedule check", e) }
         }
     }
 }
