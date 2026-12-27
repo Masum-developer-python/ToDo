@@ -10,29 +10,35 @@
 
         <LinearLayout
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:orientation="vertical" android:minWidth="80dp">
+            android:orientation="vertical" android:minWidth="64dp">
             <TextView android:id="@+id/tw_day"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#172444" android:textSize="16sp" android:textStyle="bold" android:singleLine="true" />
+                android:textColor="#172444" android:textSize="14sp" android:textStyle="bold" android:singleLine="true" />
             <TextView android:id="@+id/tw_wd"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="#556677" android:textSize="13sp" android:singleLine="true" />
         </LinearLayout>
 
-        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="horizontal" android:gravity="center" android:baselineAligned="true">
             <TextClock
                 android:id="@+id/tw_clock"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_gravity="center"
                 android:format12Hour="h:mm" android:format24Hour="h:mm"
-                android:textColor="#0B1A3D" android:textSize="40sp" android:textStyle="bold"
-                android:singleLine="true" android:includeFontPadding="false"
-                android:shadowColor="#FFFFFF" android:shadowRadius="4" />
-        </FrameLayout>
+                android:textColor="#0B1A3D" android:textSize="44sp" android:textStyle="bold"
+                android:singleLine="true" android:includeFontPadding="false" />
+            <TextClock
+                android:id="@+id/tw_sec"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:format12Hour=":ss" android:format24Hour=":ss"
+                android:textColor="#8B0000" android:textSize="20sp" android:textStyle="bold"
+                android:singleLine="true" android:includeFontPadding="false" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:orientation="vertical" android:gravity="end" android:maxWidth="124dp">
+            android:orientation="vertical" android:gravity="end" android:maxWidth="112dp">
             <TextView android:id="@+id/tw_next"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="#8B0000" android:textSize="10sp" android:singleLine="true" />
@@ -80,7 +86,7 @@
             android:layout_marginStart="3dp"
             android:orientation="vertical" android:gravity="center">
             <LinearLayout
-                android:layout_width="match_parent" android:layout_height="34dp"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="34dp"
                 android:orientation="horizontal" android:gravity="center">
                 <TextView android:id="@+id/tw_up"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
@@ -96,7 +102,7 @@
                     android:contentDescription="ক্যালকুলেটর" />
             </LinearLayout>
             <LinearLayout
-                android:layout_width="match_parent" android:layout_height="34dp"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="34dp"
                 android:orientation="horizontal" android:gravity="center">
                 <TextView android:id="@+id/tw_add"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
@@ -113,7 +119,7 @@
                     android:textColor="#000000" android:contentDescription="হাতে আছে" />
             </LinearLayout>
             <LinearLayout
-                android:layout_width="match_parent" android:layout_height="34dp"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="34dp"
                 android:orientation="horizontal" android:gravity="center">
                 <TextView android:id="@+id/tw_down"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"

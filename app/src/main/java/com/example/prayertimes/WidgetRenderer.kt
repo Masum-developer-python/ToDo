@@ -279,7 +279,7 @@ object WidgetRenderer {
             val x = xs(k.toDouble())
             c.drawLine(x, barBottom, x, barBottom + if (hh % 3 == 0) 9f else 5f, tick)
             if (hh % 3 == 0) {
-                val lab = (if (hh % 12 == 0) 12 else hh % 12).toString() + (if (hh < 12) " AM" else " PM")
+                val lab = (if (hh % 12 == 0) 12 else hh % 12).toString()
                 c.drawText(bn(lab), x, barBottom + 24f, hl)
             }
         }
@@ -291,8 +291,8 @@ object WidgetRenderer {
             c.drawLine(nx, 30f, nx, barBottom + 6f, red)
             val tri = Path().apply { moveTo(nx - 7f, 21f); lineTo(nx + 7f, 21f); lineTo(nx, 33f); close() }
             c.drawPath(tri, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor(DANGER) })
-            val nt = "এখন " + h12(nowH, true)
-            val np = paint(Color.WHITE, 13f, true)
+            val nt = h12(nowH, false)
+            val np = paint(Color.WHITE, 11.5f, true)
             val nw = np.measureText(nt) + 14f
             val bx = (nx - nw / 2).coerceIn(2f, w - nw - 2f)
             c.drawRoundRect(RectF(bx, 1f, bx + nw, 21f), 7f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor(DANGER) })
