@@ -145,6 +145,15 @@ class MainActivity : Activity() {
             PrayerWidgetProvider.refreshAll(ctx)
         }
 
+        /** অ্যাপের সেটিংসে "শুনুন" বোতাম: আযান/আসসালাত ক্লিপ নির্দিষ্ট ভলিউমে (০–১০০) বাজায় */
+        @JavascriptInterface
+        fun playRaw(name: String, vol: Int) {
+            if (name == "azan_hayya" || name == "salat_salat") AudioService.play(ctx, name, vol, true)
+        }
+
+        @JavascriptInterface
+        fun stopRaw() { AudioService.stop(ctx) }
+
         /** নোটিফিকেশনের শব্দ/ভাইব্রেশন/লাইট ফোনের নিজস্ব সেটিংসে বদলানোর পাতা */
         @JavascriptInterface
         fun openNotifSettings() {

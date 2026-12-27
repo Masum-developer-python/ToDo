@@ -94,7 +94,7 @@ Android-এর Chrome-এ "Upload files" শুধু ফাইল বাছত�
 - বিকল্প (ফোল্ডারসহ সরাসরি পুশ): Android অ্যাপ Zip2Git / GitSync Manager / MGit, অথবা Termux-এ `git`।
 
 ## আযান/সালাত অডিও (ঐচ্ছিক)
-`app/src/main/res/raw/azan_hayya.mp3` ও `salat_salat.mp3` রাখলে নামাজের রিমাইন্ডারে বাজবে (বিস্তারিত `docs/DOCUMENTATION.md` §২৪.৩)। না রাখলে সাধারণ নোটিফিকেশন-শব্দ।
+`app/src/main/res/raw/azan_hayya.mp3` ও `salat_salat.mp3` জিপেই দেওয়া আছে (নামাজের রিমাইন্ডারে বাজে) (বিস্তারিত `docs/DOCUMENTATION.md` §২৪.৩)। না রাখলে সাধারণ নোটিফিকেশন-শব্দ।
 
 ## কার্ড-ছক (CSV)
 📋 ক্লাস কার্ড → "⬇ ছক নামান (CSV)" → শিটে ভরুন → "⬆ ছক থেকে নিন"। বিস্তারিত `docs/DOCUMENTATION.md` §২৭।

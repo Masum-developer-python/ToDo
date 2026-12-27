@@ -104,6 +104,31 @@ object Prefs {
         sp(c).edit().putString("exp", o.toString()).apply()
     }
 
+    /** "জেনেছি" চাপা নামাজ: "ওয়াক্ত-কী@তারিখ" (৩ দিন পর মুছে যায়) */
+    fun acks(c: Context): Set<String> {
+        val a = try { org.json.JSONArray(sp(c).getString("acks", "[]")) } catch (e: Exception) { org.json.JSONArray() }
+        val out = HashSet<String>()
+        val now = System.currentTimeMillis()
+        for (i in 0 until a.length()) {
+            val s = a.optString(i)
+            val ts = s.substringAfterLast('|').toLongOrNull() ?: 0L
+            if (now - ts < 3 * 86_400_000L) out.add(s.substringBeforeLast('|'))
+        }
+        return out
+    }
+
+    fun addAck(c: Context, k: String) {
+        val a = try { org.json.JSONArray(sp(c).getString("acks", "[]")) } catch (e: Exception) { org.json.JSONArray() }
+        val now = System.currentTimeMillis()
+        val keep = org.json.JSONArray()
+        for (i in 0 until a.length()) {
+            val s = a.optString(i)
+            if (now - (s.substringAfterLast('|').toLongOrNull() ?: 0L) < 3 * 86_400_000L) keep.put(s)
+        }
+        keep.put("$k|$now")
+        sp(c).edit().putString("acks", keep.toString()).apply()
+    }
+
     fun db(c: Context): String? = sp(c).getString("db", null)
 
     /** ক্লাস মোডের পিডিএফ-ফোল্ডারের (SAF tree) URI */

@@ -18,9 +18,12 @@ class ReminderReceiver : BroadcastReceiver() {
                 when (op) {
                     "done", "skip" -> if (id != "test") Planner.setStatus(ctx, id, date, op)
                     "pray" -> Planner.setPray(ctx, id, date, i.getStringExtra("v") ?: "m")
+                    "ack" -> Prefs.addAck(ctx, "$id@$date")
                     "snooze" -> Reminders.snooze(ctx, Reminders.evFrom(i))
                 }
+                AudioService.stop(ctx)
                 ctx.getSystemService(NotificationManager::class.java).cancel(i.getIntExtra("nid", 0))
+                if (op == "ack") Reminders.reschedule(ctx)
                 Reminders.cleanup(ctx)
                 PrayerWidgetProvider.refreshAll(ctx)
             }

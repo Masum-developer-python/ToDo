@@ -19,4 +19,8 @@
         <TextView android:id="@+id/np_q" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:gravity="center" android:textColor="#1B8A3A" android:contentDescription="কাজা পড়া হয়েছে" />
         <TextView android:id="@+id/np_x" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:gravity="center" android:textColor="#D32F2F" android:contentDescription="পড়া হয়নি" />
     </LinearLayout>
+    <TextView android:id="@+id/np_ack"
+        android:layout_width="match_parent" android:layout_height="34dp" android:gravity="center"
+        android:text="✔ জেনেছি — শেষ সময়ে আবার মনে করান" android:textSize="12sp" android:textStyle="bold"
+        android:textColor="#24396C" android:contentDescription="জেনেছি, শেষ সময়ে মনে করান" />
 </LinearLayout>
