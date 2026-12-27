@@ -12,6 +12,21 @@ android {
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
         versionName = "3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
+    buildFeatures { buildConfig = true }
+    flavorDimensions += "edition"
+    productFlavors {
+        // পূর্ণ অ্যাপ: কাজ + নামাজ। applicationId অপরিবর্তিত, তাই আগের অ্যাপের ওপর আপডেট বসে
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "PRAYER_ONLY", "false")
+        }
+        // শুধু নামাজ: গ্রাফ, নামাজের উইজেট, আযান ও রিমাইন্ডার। আলাদা অ্যাপ (পাশাপাশি ইনস্টল করা যায়)
+        create("prayer") {
+            dimension = "edition"
+            applicationIdSuffix = ".namaz"
+            buildConfigField("boolean", "PRAYER_ONLY", "true")
+        }
+    }
     signingConfigs {
         create("fixed") {
             storeFile = file("planner.p12")

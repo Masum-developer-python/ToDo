@@ -129,6 +129,16 @@ object Prefs {
         sp(c).edit().putString("acks", keep.toString()).apply()
     }
 
+    // ---- অ্যাপ আপডেট ----
+    fun updMode(c: Context): String = sp(c).getString("updMode", "ask") ?: "ask"
+    fun setUpdMode(c: Context, v: String) { sp(c).edit().putString("updMode", if (v in listOf("off", "ask", "auto")) v else "ask").apply() }
+    fun updLast(c: Context): Long = sp(c).getLong("updLast", 0L)
+    fun setUpdLast(c: Context, t: Long) { sp(c).edit().putLong("updLast", t).apply() }
+    fun updNotified(c: Context): String = sp(c).getString("updNotified", "") ?: ""
+    fun setUpdNotified(c: Context, t: String) { sp(c).edit().putString("updNotified", t).apply() }
+    fun updInteractive(c: Context): Boolean = System.currentTimeMillis() - sp(c).getLong("updUi", 0L) < 120_000L
+    fun setUpdInteractive(c: Context) { sp(c).edit().putLong("updUi", System.currentTimeMillis()).apply() }
+
     fun db(c: Context): String? = sp(c).getString("db", null)
 
     /** ক্লাস মোডের পিডিএফ-ফোল্ডারের (SAF tree) URI */

@@ -17,13 +17,14 @@ class ReminderReceiver : BroadcastReceiver() {
                 val date = i.getStringExtra("date") ?: ""
                 when (op) {
                     "done", "skip" -> if (id != "test") Planner.setStatus(ctx, id, date, op)
-                    "pray" -> Planner.setPray(ctx, id, date, i.getStringExtra("v") ?: "m")
-                    "ack" -> Prefs.addAck(ctx, "$id@$date")
+                    "pray" -> if (id != "test") Planner.setPray(ctx, id, date, i.getStringExtra("v") ?: "m")
+                    "ack" -> if (id != "test") Prefs.addAck(ctx, "$id@$date")
+                    "stop_pray" -> if (id != "test") Prefs.addAck(ctx, "stop:$id@$date")
                     "snooze" -> Reminders.snooze(ctx, Reminders.evFrom(i))
                 }
                 AudioService.stop(ctx)
                 ctx.getSystemService(NotificationManager::class.java).cancel(i.getIntExtra("nid", 0))
-                if (op == "ack") Reminders.reschedule(ctx)
+                if (op in listOf("ack", "stop_pray", "pray")) Reminders.reschedule(ctx)
                 Reminders.cleanup(ctx)
                 PrayerWidgetProvider.refreshAll(ctx)
             }

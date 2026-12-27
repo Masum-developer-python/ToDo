@@ -1,8 +1,14 @@
 name: Build APK
 on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,19 +33,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.2
-      - name: Build debug APK
+      - name: Build both apps (full + prayer-only)
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle assembleDebug --stacktrace
-      - name: Name the APK
+        run: gradle assembleFullDebug assemblePrayerDebug --stacktrace
+      - name: Name the APKs
         working-directory: ${{ env.PROJECT_DIR }}
-        run: cp app/build/outputs/apk/debug/app-debug.apk planner.apk
+        run: |
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk planner.apk
+          cp app/build/outputs/apk/prayer/debug/app-prayer-debug.apk prayer.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: planner-apk
-          path: ${{ env.PROJECT_DIR }}/planner.apk
-      - name: Publish release (direct APK download)
+          name: apks
+          path: |
+            ${{ env.PROJECT_DIR }}/planner.apk
+            ${{ env.PROJECT_DIR }}/prayer.apk
+      - name: Publish release (both APKs)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Planner build ${{ github.run_number }}
-          files: ${{ env.PROJECT_DIR }}/planner.apk
+          name: Build ${{ github.run_number }}
+          make_latest: true
+          files: |
+            ${{ env.PROJECT_DIR }}/planner.apk
+            ${{ env.PROJECT_DIR }}/prayer.apk

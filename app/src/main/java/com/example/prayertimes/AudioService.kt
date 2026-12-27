@@ -29,11 +29,21 @@ class AudioService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startFg()
         val name = intent?.getStringExtra("name") ?: ""
-        val force = intent?.getBooleanExtra("force", false) ?: false
-        val vol = ((intent?.getIntExtra("vol", 30) ?: 30).coerceIn(0, 100)) / 100f
+        val preview = intent?.getBooleanExtra("force", false) ?: false
+        var vol = ((intent?.getIntExtra("vol", 30) ?: 30).coerceIn(0, 100)) / 100f
+        val vf = ((intent?.getIntExtra("vf", 25) ?: 25).coerceIn(0, 100)) / 100f
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val id = resources.getIdentifier(name, "raw", packageName)
-        if (id == 0 || vol <= 0f || (!force && am.ringerMode != AudioManager.RINGER_MODE_NORMAL)) {
+        // সাধারণ মোড: নোটিফিকেশন-ভলিউমের শতাংশ। ভাইব্রেট মোড: অ্যালার্ম-স্ট্রিমে (ভাইব্রেট মোডেও শোনা যায়) কমানো ভলিউম। সাইলেন্ট: বাজে না
+        var usage = AudioAttributes.USAGE_NOTIFICATION
+        when (am.ringerMode) {
+            AudioManager.RINGER_MODE_VIBRATE -> { usage = AudioAttributes.USAGE_ALARM; vol *= vf }
+            AudioManager.RINGER_MODE_SILENT -> vol = 0f
+        }
+        if (id == 0 || vol <= 0f) {
+            if (preview && id != 0) {
+                h.post { android.widget.Toast.makeText(this, "ফোন সাইলেন্ট মোডে বা ভাইব্রেট-ভলিউম বন্ধ — শব্দ বাজবে না", android.widget.Toast.LENGTH_LONG).show() }
+            }
             stopSelf()
             return START_NOT_STICKY
         }
@@ -41,7 +51,7 @@ class AudioService : Service() {
         try {
             val m = MediaPlayer()
             m.setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                AudioAttributes.Builder().setUsage(usage)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
             )
             val afd = resources.openRawResourceFd(id)
@@ -84,9 +94,9 @@ class AudioService : Service() {
     }
 
     companion object {
-        /** vol = ০–১০০ (ফোনের নোটিফিকেশন-ভলিউমের শতাংশ); force = সাইলেন্ট মোডেও (শুধু অ্যাপের "শুনুন" বোতামে) */
-        fun play(ctx: Context, name: String, vol: Int, force: Boolean = false) {
-            val i = Intent(ctx, AudioService::class.java).putExtra("name", name).putExtra("vol", vol).putExtra("force", force)
+        /** vol = ০–১০০ (নোটিফিকেশন-ভলিউমের শতাংশ); vf = ভাইব্রেট মোডে ভলিউমের কত শতাংশ (০ = বাজবে না); preview = অ্যাপের "শুনুন" বোতাম */
+        fun play(ctx: Context, name: String, vol: Int, preview: Boolean = false, vf: Int = 25) {
+            val i = Intent(ctx, AudioService::class.java).putExtra("name", name).putExtra("vol", vol).putExtra("force", preview).putExtra("vf", vf)
             try {
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
             } catch (e: Exception) { }

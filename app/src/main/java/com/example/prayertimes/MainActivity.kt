@@ -67,6 +67,16 @@ class MainActivity : Activity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
         PrayerWidgetProvider.refreshAll(this)
+        UpdateJobService.schedule(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // অ্যাপ খুললে ৬ ঘণ্টার বেশি আগে চেক হলে নতুন সংস্করণ দেখে
+        if (Prefs.updMode(this) != "off" && System.currentTimeMillis() - Prefs.updLast(this) > 6 * 3600_000L) {
+            val ctx = applicationContext
+            Thread { try { Updater.background(ctx) } catch (e: Exception) { } }.start()
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -108,7 +118,7 @@ class MainActivity : Activity() {
         val pray = i.getStringExtra("pray")?.let { "&pray=" + Uri.encode(it) } ?: ""
         val quick = i.getStringExtra("quick")?.let { "&quick=" + Uri.encode(it) } ?: ""
         val lesson = i.getStringExtra("lesson")?.let { "&lesson=" + Uri.encode(it) } ?: ""
-        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick$lesson")
+        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick$lesson" + (if (BuildConfig.PRAYER_ONLY) "&po=1" else ""))
     }
 
     @Deprecated("Deprecated in Java")
@@ -145,14 +155,50 @@ class MainActivity : Activity() {
             PrayerWidgetProvider.refreshAll(ctx)
         }
 
+        /** সংস্করণ-তথ্য: {name, code, build, edition} */
+        @JavascriptInterface
+        fun appInfo(): String = JSONObject()
+            .put("name", Updater.curName(ctx)).put("code", Updater.curCode(ctx))
+            .put("edition", if (BuildConfig.PRAYER_ONLY) "prayer" else "full").toString()
+
+        @JavascriptInterface
+        fun updMode(): String = Prefs.updMode(ctx)
+
+        @JavascriptInterface
+        fun setUpdMode(m: String) {
+            Prefs.setUpdMode(ctx, m)
+            UpdateJobService.schedule(ctx)
+        }
+
+        /** এখনই নতুন সংস্করণ খোঁজে; ফল টোস্টে */
+        @JavascriptInterface
+        fun checkUpdate() {
+            toast("নতুন সংস্করণ খোঁজা হচ্ছে…")
+            Thread {
+                val (st, info) = Updater.check(ctx)
+                when {
+                    st == "new" && info != null -> { Updater.notifyAvailable(ctx, info); toast("নতুন সংস্করণ ${info.tag} পাওয়া গেছে — নোটিফিকেশনে \"আপডেট\" চাপুন") }
+                    st == "latest" -> toast("আপনি সর্বশেষ সংস্করণেই আছেন")
+                    else -> toast("চেক করা যায়নি — ইন্টারনেট দেখুন")
+                }
+            }.start()
+        }
+
         /** অ্যাপের সেটিংসে "শুনুন" বোতাম: আযান/আসসালাত ক্লিপ নির্দিষ্ট ভলিউমে (০–১০০) বাজায় */
         @JavascriptInterface
         fun playRaw(name: String, vol: Int) {
-            if (name == "azan_hayya" || name == "salat_salat") AudioService.play(ctx, name, vol, true)
+            if (name == "azan_hayya" || name == "salat_salat") AudioService.play(ctx, name, vol, true, Reminders.settings(ctx).silentVol)
         }
 
         @JavascriptInterface
         fun stopRaw() { AudioService.stop(ctx) }
+
+        /** ধরন ধরে পরীক্ষা (azan, pm1, pm2, pf, lead, warn, alarm); delay সেকেন্ড পরে */
+        @JavascriptInterface
+        fun testKind(kind: String, delaySec: Int) {
+            Reminders.testKind(ctx, kind, delaySec.coerceIn(0, 120))
+            if (delaySec > 0) toast("$delaySec সেকেন্ড পরে নোটিফিকেশন আসবে — স্ক্রিন বন্ধ করে রাখতে পারেন")
+        }
 
         /** নোটিফিকেশনের শব্দ/ভাইব্রেশন/লাইট ফোনের নিজস্ব সেটিংসে বদলানোর পাতা */
         @JavascriptInterface
