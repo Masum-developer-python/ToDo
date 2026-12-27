@@ -25,6 +25,10 @@ object TaskRows {
             if (j.parent) {
                 // মূল কাজ: অনুপস্থিত না হলে সারি থাকে (উপস্থিতি একবার); ▾ খোলা থাকলে ভেতরের ছোট কাজ দেখায়
                 if (it.status == "skip") continue
+                if (it.status == "done" && all.none { child ->
+                    !child.job.parent && child.job.pid == j.id &&
+                        child.status.isEmpty() && parentItem(child.job, child.startH)?.sid == it.sid
+                }) continue
                 val st = Prefs.expState(ctx, it.sid + "@" + s.iso)
                 val ex = if (st >= 0) st == 1 else it.status == "done"
                 tl.add(Row(it, null, it.startH, "", null, ex, false))
