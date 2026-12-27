@@ -14,7 +14,7 @@ object Planner {
         val at: String, val end: String, val color: Int, val repeat: String,
         val week: Set<Int>, val month: Set<Int>, val dates: Set<String>, val tags: Map<String, String>,
         val parent: Boolean = false, val pid: String = "", val rem: String = "",
-        val slots: List<Slot> = emptyList()
+        val slots: List<Slot> = emptyList(), val short: String = ""
     )
 
     /** একই কাজের আলাদা সময় (যেমন কিছু বারে ৬টায়, কিছু বারে ৯টায়) */
@@ -131,7 +131,7 @@ object Planner {
                     j.optString("at", "00:00"), j.optString("end"), color, j.optString("repeat", "once"),
                     ints(j.optJSONArray("week")), ints(j.optJSONArray("month")), strs(j.optJSONArray("dates")), tags,
                     j.optBoolean("parent", false), j.optString("pid", ""), j.optString("rem", ""),
-                    parseSlots(j.optJSONArray("slots"))
+                    parseSlots(j.optJSONArray("slots")), j.optString("short", "")
                 ))
             }
             Pair(list, o.optJSONObject("status") ?: JSONObject())

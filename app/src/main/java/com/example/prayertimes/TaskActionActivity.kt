@@ -16,6 +16,8 @@ class TaskActionActivity : Activity() {
         when {
             (op == "done" || op == "skip") && has -> {
                 Planner.setStatus(this, id, date, op)
+                // মূল কাজে উপস্থিতি দিলে ভেতরের ছোট কাজগুলো আপনা থেকে খুলে সামনে আসে (আগের হাতে-বন্ধ করা অবস্থা মুছে)
+                if (op == "done") Prefs.setExp(this, "$id@$date", 1)
                 PrayerWidgetProvider.refreshAll(this)
             }
             op == "pray_m" && has -> {

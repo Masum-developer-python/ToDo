@@ -51,12 +51,13 @@ class TaskWidgetProvider : AppWidgetProvider() {
             val v = RemoteViews(ctx.packageName, R.layout.task_widget)
             v.setTextViewText(R.id.tw_day, WidgetRenderer.bn("${s.d} ${WidgetRenderer.MONTHS[s.m - 1]}"))
             v.setTextViewText(R.id.tw_wd, WidgetRenderer.weekday(s.iso))
-            v.setTextViewText(R.id.tw_next, "পরবর্তী: ${s.nextName} · ${WidgetRenderer.durShort(s.left)} বাকি")
+            v.setTextViewText(R.id.tw_next, "পরবর্তী: ${s.nextName.replace(" (হানাফী)", " হা").replace(" (শাফিঈ)", " শা")} · ${WidgetRenderer.durShort(s.left)} বাকি")
             val nt = TaskRows.build(ctx).firstOrNull { it.task != null }?.task
             val nn = Planner.notes(ctx, s.iso).size
             v.setTextViewText(R.id.tw_task,
-                (if (nn > 0) WidgetRenderer.bn("◆$nn বাকি · ") else "") +
-                    (if (nt != null) "কাজ: " + WidgetRenderer.bn(nt.at) + " " + nt.label else ""))
+                (if (nn > 0) WidgetRenderer.bn("◆$nn · ") else "") +
+                    (if (nt != null) "কাজ: " + WidgetRenderer.bn(nt.at) + " " +
+                        WidgetRenderer.clip(nt.job.short.ifEmpty { nt.job.title }) else ""))
             val o = mgr.getAppWidgetOptions(id)
             val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).let { if (it <= 0) 330 else it }
             val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).let { if (it <= 0) 230 else it }

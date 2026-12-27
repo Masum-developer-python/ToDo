@@ -83,6 +83,23 @@ object WidgetRenderer {
     private const val TH = 166
 
     /** ১২ ঘণ্টার সময় (h:mm), ap=true হলে AM/PM সহ */
+    /** লেখা n অক্ষর-গুচ্ছে (যুক্তাক্ষর না ভেঙে) ছেঁটে শেষে ".." বসায় */
+    fun clip(s: String, n: Int = 7): String {
+        val bi = java.text.BreakIterator.getCharacterInstance()
+        bi.setText(s)
+        var count = 0
+        var end = bi.next()
+        var cut = -1
+        var start = 0
+        while (end != java.text.BreakIterator.DONE) {
+            count++
+            if (count == n) cut = end
+            start = end
+            end = bi.next()
+        }
+        return if (count <= n || cut < 0) s else s.substring(0, cut) + ".."
+    }
+
     /** ছোট আকারে টাকার অঙ্ক (বাংলা অঙ্কে) */
     fun money(v: Double): String {
         val a = Math.abs(v)

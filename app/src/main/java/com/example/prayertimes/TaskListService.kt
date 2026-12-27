@@ -117,7 +117,7 @@ class TaskListService : RemoteViewsService() {
             if (isParent) {
                 rv.setViewVisibility(R.id.item_arrow, View.VISIBLE)
                 rv.setTextViewText(R.id.item_arrow, if (r.expanded) "▾" else "▸")
-                rv.setOnClickFillInIntent(R.id.item_arrow, act("toggle", it.job.id, today, if (r.expanded) "0" else "1"))
+                rv.setOnClickFillInIntent(R.id.item_arrow, act("toggle", it.sid, today, if (r.expanded) "0" else "1"))
             }
             if (isSub) rv.setViewVisibility(R.id.item_indent, View.VISIBLE)
 
