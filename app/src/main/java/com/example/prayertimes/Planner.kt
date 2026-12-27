@@ -216,7 +216,7 @@ object Planner {
         Prefs.addOp(ctx, "p:$key@$date", value)
     }
 
-    // ---------- নমনীয় কাজ (ফিক্সড সময় নেই), শেষের চিহ্ন, আয়-খরচ ----------
+    // ---------- নৈমিত্তিক কাজ (ফিক্সড সময় নেই), শেষের চিহ্ন, আয়-খরচ ----------
     class NoteInst(
         val id: String, val text: String, val mins: Int, val times: Int,
         val period: String, val a: String, val done: Int, val part: Int
@@ -264,7 +264,7 @@ object Planner {
         return a
     }
 
-    /** আজকের অসম্পূর্ণ নমনীয় কাজ */
+    /** আজকের অসম্পূর্ণ নৈমিত্তিক কাজ */
     fun notes(ctx: Context, date: String): List<NoteInst> {
         val o = dbObj(ctx) ?: return emptyList()
         val na = o.optJSONArray("notes") ?: return emptyList()

@@ -97,7 +97,7 @@ class TaskListService : RemoteViewsService() {
             val tk = r.task
             val nt = r.note
 
-            // ---- নমনীয় কাজ ----
+            // ---- নৈমিত্তিক কাজ ----
             if (nt != null) {
                 val key = nt.id + "|" + nt.a
                 if (Prefs.noteOpen(ctx) == key) {

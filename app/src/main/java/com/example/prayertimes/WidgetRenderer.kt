@@ -259,7 +259,7 @@ object WidgetRenderer {
             c.restore()
         }
 
-        // নমনীয় কাজ শেষের চিহ্ন (◆), শেষ হওয়ার সময়ে
+        // নৈমিত্তিক কাজ শেষের চিহ্ন (◆), শেষ হওয়ার সময়ে
         Planner.doneMarks(ctx).forEach { m ->
             val hh = (m.atMs + (cfg.tz * 3600000).toLong() - mid0) / 3600000.0
             if (hh < ws || hh > we) return@forEach

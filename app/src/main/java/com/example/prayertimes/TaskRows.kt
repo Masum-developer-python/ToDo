@@ -2,7 +2,7 @@ package com.example.prayertimes
 
 import android.content.Context
 
-/** উইজেটের তালিকার সারিগুলো (নমনীয় কাজ, সময়ের কাজ, নামাজ); একত্রিত উইজেট ও স্ক্রল বোতাম একই হিসাব ব্যবহার করে */
+/** উইজেটের তালিকার সারিগুলো (নৈমিত্তিক কাজ, সময়ের কাজ, নামাজ); একত্রিত উইজেট ও স্ক্রল বোতাম একই হিসাব ব্যবহার করে */
 object TaskRows {
     class Row(
         val task: Planner.Item?, val pray: Planner.Pray?, val t: Double,
@@ -52,7 +52,7 @@ object TaskRows {
             Planner.prayers(ctx, Planner.shiftDate(s.iso, -1)).lastOrNull()
                 ?.takeIf { it.status.isEmpty() }?.let { pl.add(Row(null, it, -1.0)) }
         }
-        // নমনীয় কাজ (সময় নেই) সবসময় সবার ওপরে
+        // নৈমিত্তিক কাজ (সময় নেই) সবসময় সবার ওপরে
         val nl = Planner.notes(ctx, s.iso).map { Row(null, null, -100.0, "", it) }
         return nl + (tl + pl).sortedBy { it.t }
     }
