@@ -14,7 +14,7 @@ object Planner {
         val at: String, val end: String, val color: Int, val repeat: String,
         val week: Set<Int>, val month: Set<Int>, val dates: Set<String>, val tags: Map<String, String>,
         val parent: Boolean = false, val pid: String = "", val rem: String = "",
-        val slots: List<Slot> = emptyList(), val short: String = ""
+        val slots: List<Slot> = emptyList(), val short: String = "", val dayTimes: JSONObject? = null
     )
 
     /** একই কাজের আলাদা সময় (যেমন কিছু বারে ৬টায়, কিছু বারে ৯টায়) */
@@ -98,14 +98,22 @@ object Planner {
     }
 
     private fun expand(j: Job, date: String, st: JSONObject): List<Item> {
-        if (j.slots.isEmpty()) return listOf(Item(j, date, st.optString(j.id + "@" + date, "")))
+        fun item(sid: String, at: String, end: String): Item {
+            val change = j.dayTimes?.optJSONObject("$date@$sid")
+            val a = change?.optString("at", "") ?: ""
+            val b = change?.optString("end", "") ?: ""
+            val tm = Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]")
+            val valid = tm.matches(a) && (b.isEmpty() || (tm.matches(b) && b > a))
+            return Item(j, date, st.optString("$sid@$date", ""), if (valid) a else at, if (valid) b else end, sid)
+        }
+        if (j.slots.isEmpty()) return listOf(item(j.id, j.at, j.end))
         val wd = dow(date)
         val multi = j.repeat == "weekly" || j.repeat == "daily"
         val out = ArrayList<Item>()
         j.slots.forEachIndexed { i, sl ->
             if (!multi || sl.days.isEmpty() || wd in sl.days) {
                 val sid = if (i == 0) j.id else j.id + "~" + i
-                out.add(Item(j, date, st.optString("$sid@$date", ""), sl.at, sl.end, sid))
+                out.add(item(sid, sl.at, sl.end))
             }
         }
         return out
@@ -131,7 +139,7 @@ object Planner {
                     j.optString("at", "00:00"), j.optString("end"), color, j.optString("repeat", "once"),
                     ints(j.optJSONArray("week")), ints(j.optJSONArray("month")), strs(j.optJSONArray("dates")), tags,
                     j.optBoolean("parent", false), j.optString("pid", ""), j.optString("rem", ""),
-                    parseSlots(j.optJSONArray("slots")), j.optString("short", "")
+                    parseSlots(j.optJSONArray("slots")), j.optString("short", ""), j.optJSONObject("dayTimes")
                 ))
             }
             Pair(list, o.optJSONObject("status") ?: JSONObject())

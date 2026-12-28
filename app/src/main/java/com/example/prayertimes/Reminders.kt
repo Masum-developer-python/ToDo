@@ -106,6 +106,14 @@ object Reminders {
                 val title = (if (role == "sub") p!!.job.title + " › " else "") + it.label
                 val startMs = epoch(date, it.startH, tz)
                 fun txt(m: Int) = if (m > 0) WidgetRenderer.bn("$m") + " মিনিট পরে শুরু · " + range else "এখন শুরু · $range"
+                if (role == "sub") {
+                    out.add(Ev("ts", it.sid, date, startMs, title, txt(0), j.color, style, role))
+                    val ending = it.endH?.let { epoch(date, it, tz) - 300_000L }
+                    if (ending != null && ending > startMs) {
+                        out.add(Ev("te", it.sid, date, ending, title, "ক্লাস শেষ হতে ৫ মিনিট বাকি · $range", j.color, "n", role))
+                    }
+                    continue
+                }
                 if (cfg.lead > 0) {
                     // আগাম সতর্কতা সবসময় সাধারণ নোটিফিকেশন (ফোনের মোড মানে)
                     out.add(Ev("t", it.sid, date, startMs - cfg.lead * 60_000L, title, txt(cfg.lead), j.color, "n", role))
@@ -329,6 +337,22 @@ object Reminders {
         } catch (e: Exception) { }
     }
 
+    /** ভাসমান পপআপ: "অন্য অ্যাপের ওপর দেখানো" অনুমতি থাকলে ও সেটিংস চালু থাকলে */
+    fun popupOn(ctx: Context): Boolean {
+        if (!android.provider.Settings.canDrawOverlays(ctx)) return false
+        return try { JSONObject(Prefs.db(ctx) ?: "{}").optJSONObject("rem")?.optBoolean("popup", true) ?: true } catch (x: Exception) { true }
+    }
+
+    fun popupIntent(ctx: Context, e: Ev): Intent = Intent(ctx, ReminderPopupActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .putExtra("kind", e.kind).putExtra("id", e.id).putExtra("date", e.date).putExtra("nid", e.nid)
+        .putExtra("title", e.title).putExtra("text", e.text).putExtra("color", e.color)
+        .putExtra("style", e.style).putExtra("role", e.role).putExtra("vol", e.vol)
+
+    private fun launchPopup(ctx: Context, e: Ev) {
+        try { ctx.startActivity(popupIntent(ctx, e)) } catch (x: Exception) { }
+    }
+
     fun show(ctx: Context, e: Ev) {
         if (isDone(ctx, e.kind, e.id, e.date)) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -359,7 +383,9 @@ object Reminders {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (!isTask) open.putExtra("pray", "${e.id}@${e.date}")
         val openPi = PendingIntent.getActivity(ctx, e.nid, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        b.setContentIntent(openPi)
+        val popup = popupOn(ctx)
+        val popupPi = if (popup) PendingIntent.getActivity(ctx, e.nid + 1, popupIntent(ctx, e), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else null
+        b.setContentIntent(popupPi ?: openPi)
 
         fun actPi(idx: Int, op: String, v: String = ""): PendingIntent {
             val i = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION_DO)
@@ -373,7 +399,10 @@ object Reminders {
         fun act(idx: Int, label: String, op: String, v: String = ""): Notification.Action =
             Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_notif), label, actPi(idx, op, v)).build()
 
-        if (!isTask) {
+        if (popup) {
+            // ভাসমান পপআপ চালু: নোটিফিকেশন বারে শুধু লেখা
+            b.setStyle(Notification.BigTextStyle().bigText(e.text))
+        } else if (!isTask) {
             // নামাজ: ৫টি অবস্থা-বোতাম (ছোট ও বড় দুই রূপেই দেখা যায়)
             val rv = RemoteViews(ctx.packageName, R.layout.notif_pray)
             rv.setTextViewText(R.id.np_title, e.title)
@@ -416,20 +445,22 @@ object Reminders {
             }
         }
         if (alarm) {
-            b.setFullScreenIntent(openPi, true)
+            b.setFullScreenIntent(popupPi ?: openPi, true)
             if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(settings(ctx).ringSec * 1000L)
             if (Build.VERSION.SDK_INT < 26) {
                 b.setVibrate(longArrayOf(0, 700, 300, 700, 300, 700))
             }
         }
+        if (popup && !alarm && (!isTask || e.kind == "ts" || e.kind == "te")) b.setFullScreenIntent(popupPi, true)
         val n = b.build()
         if (alarm) n.flags = n.flags or Notification.FLAG_INSISTENT
         // শুরুর সতর্কতা, ওয়াক্ত শুরু ও অ্যালার্মে স্ক্রিন জ্বলে ওঠে
-        if (e.kind == "ts" || !isTask || alarm) wake(ctx)
+        if (e.kind == "ts" || e.kind == "te" || !isTask || alarm) wake(ctx)
         nm.notify(e.nid, n)
+        if (popup) launchPopup(ctx, e)
         if (isTask) {
             AudioService.play(ctx, if (alarm) "system_alarm" else "system_notification",
-                if (alarm) 75 else 60, false, 100)
+                if (e.kind == "te") 50 else if (alarm) 75 else 60, false, 100)
         }
         if (!isTask && hasRaw(ctx, "salat_salat") && hasRaw(ctx, "azan_hayya")) {
             // নিজস্ব ভলিউমে শব্দ: ওয়াক্ত শুরুতে আযান, তারপর "আসসালাত" রিমাইন্ডার

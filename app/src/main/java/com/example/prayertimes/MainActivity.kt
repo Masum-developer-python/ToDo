@@ -154,6 +154,16 @@ class MainActivity : Activity() {
             .put("edition", if (BuildConfig.PRAYER_ONLY) "prayer" else "full").toString()
 
         @JavascriptInterface
+        fun overlayOk(): Boolean = Settings.canDrawOverlays(ctx)
+
+        @JavascriptInterface
+        fun openOverlaySettings() {
+            try {
+                ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) { toast("সেটিংস খোলা যায়নি") }
+        }
+
+        @JavascriptInterface
         fun updMode(): String = Prefs.updMode(ctx)
 
         @JavascriptInterface
