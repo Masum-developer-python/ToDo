@@ -192,7 +192,8 @@ function yearPrint(test){let st=document.getElementById('pagesize');if(!st){st=d
 $('py').onclick=()=>{$('yYear').value=today().slice(0,4);$('ydlg').showModal()};$('yClose').onclick=()=>$('ydlg').close();$('yGo').onclick=()=>{$('ydlg').close();yearPrint(false)};$('yTest').onclick=()=>{$('ydlg').close();yearPrint(true)};
 
 db.rem??={on:true,lead:30,warn:2,style:'n',snooze:10,pray:true,prayEnd:true,v2:1};
-const REMX={azanOn:true,azanVol:30,mid:true,parts:6,v0:50,vstep:10,vmax:70,finalMin:30,ringSec:30,silentVol:25,popup:true};db.rem={...REMX,...db.rem};
+const REMX={azanOn:true,azanVol:45,mid:true,parts:6,v0:45,vstep:10,vmax:65,finalMin:30,ringSec:30,silentVol:25,popup:true};db.rem={...REMX,...db.rem};
+if((db.rem.audV||0)<2){const q=db.rem;q.azanVol=Math.min(100,(+q.azanVol||30)+15);q.v0=(+q.v0||0)<=20?45:Math.max(0,+q.v0-5);q.vmax=Math.max(q.v0,Math.min(100,(+q.vmax||70)-5));q.audV=2}
 function loadRem(){const q=db.rem;if(!q.v2){q.v2=1;if(!q.lead)q.lead=30;if(q.warn===undefined)q.warn=2}$('remOn').checked=!!q.on;$('remLead').value=String(q.lead);$('remWarn').value=String(q.warn??2);$('remStyle').value=q.style;$('remSnooze').value=String(q.snooze);$('remPray').checked=!!q.pray;$('remPrayEnd').checked=!!q.prayEnd}
 function saveRem(){db.rem={...db.rem,v2:1,warn:+$('remWarn').value,on:$('remOn').checked,lead:+$('remLead').value,style:$('remStyle').value,snooze:+$('remSnooze').value,pray:$('remPray').checked,prayEnd:$('remPrayEnd').checked};save()}
 ['remOn','remLead','remWarn','remStyle','remSnooze','remPray','remPrayEnd'].forEach(id=>$(id).onchange=saveRem);loadRem();
@@ -203,7 +204,7 @@ const nat=f=>()=>{const b=window.AndroidBridge;b&&b[f]?b[f]():alert('এটি �
  $('updMode').value=b.updMode();$('updMode').onchange=()=>b.setUpdMode($('updMode').value);$('updNow').onclick=()=>b.checkUpdate()})();
 
 /* ---- নোটিফিকেশন সেটিংস (নামাজের ভলিউম-ধাপ, আযান, বাজার সময়) ---- */
-const remX=r=>{const n=(v,lo,hi,d)=>Number.isFinite(+v)?Math.max(lo,Math.min(hi,Math.round(+v))):d;return{azanOn:r.azanOn!==false,azanVol:n(r.azanVol,0,100,30),mid:r.mid!==false,parts:n(r.parts,2,12,6),v0:n(r.v0,0,100,50),vstep:n(r.vstep,0,50,10),vmax:n(r.vmax,0,100,70),finalMin:n(r.finalMin,5,120,30),ringSec:n(r.ringSec,5,300,30),silentVol:n(r.silentVol,0,100,25),popup:r.popup!==false}};
+const remX=r=>{const n=(v,lo,hi,d)=>Number.isFinite(+v)?Math.max(lo,Math.min(hi,Math.round(+v))):d;return{azanOn:r.azanOn!==false,azanVol:n(r.azanVol,0,100,45),mid:r.mid!==false,parts:n(r.parts,2,12,6),v0:n(r.v0,0,100,45),vstep:n(r.vstep,0,50,10),vmax:n(r.vmax,0,100,65),finalMin:n(r.finalMin,5,120,30),ringSec:n(r.ringSec,5,300,30),silentVol:n(r.silentVol,0,100,25),popup:r.popup!==false,audV:n(r.audV,0,99,0)}};
 function ntPreview(){const q=db.rem,td=today(),nh=nowH();let w=[];try{w=waqt(td)}catch{}const x=w.find(z=>z.b>nh)||w[0]||{nm:'ফজর',a:5.3,b:6.8},span=x.b-x.a,n=q.parts,fin=x.b-q.finalMin/60,L=[];
  L.push(`<b>🕌 ${E(x.nm)} (${hm(x.a)}–${hm(x.b)}) — এভাবে আসবে:</b>`);if(q.pray)L.push(`${hm(x.a)} ওয়াক্ত শুরু: ${q.azanOn?'আযান '+B(q.azanVol)+'%':'শুধু নোটিফিকেশন'}`);
  if(q.pray&&q.mid){let i=0;for(let k=1;k<n;k++){const t=x.a+span*k/n;if(t>=fin-5/60)break;L.push(`${hm(t)} আসসালাত ${B(Math.min(q.vmax,q.v0+q.vstep*i))}%`);i++}L.push('<small>— নোটিফিকেশনে "জেনেছি" চাপলে ওপরের মাঝের রিমাইন্ডারগুলো বন্ধ —</small>')}

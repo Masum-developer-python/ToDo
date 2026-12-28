@@ -15,7 +15,7 @@ import android.widget.TextView
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** ভাসমান রিমাইন্ডার: মাঝে ছোট বার্তা, চারপাশে গোল বোতাম। পর্দার নিচের দিকে (এক হাতে নাগালে) */
+/** বাইরে চাপলে সরে না; পিছনের বোতামে পপআপ সরে নোটিফিকেশন বারে থাকে। ভাসমান রিমাইন্ডার: মাঝে ছোট বার্তা, চারপাশে গোল বোতাম। পর্দার নিচের দিকে (এক হাতে নাগালে) */
 class ReminderPopupActivity : Activity() {
     private class Btn(val sym: String, val label: String, val fill: Int, val op: String, val v: String = "")
 
@@ -81,7 +81,6 @@ class ReminderPopupActivity : Activity() {
 
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.argb(110, 0, 0, 0))
-        root.setOnClickListener { finish() }
 
         val r = dp(112f)
         val bs = dp(64f)

@@ -52,8 +52,8 @@ object Reminders {
 
     class Cfg(
         val on: Boolean, val lead: Int, val warn: Int, val style: String, val snooze: Int, val pray: Boolean, val prayEnd: Boolean,
-        val azanOn: Boolean = true, val azanVol: Int = 30, val mid: Boolean = true, val parts: Int = 6,
-        val v0: Int = 50, val vstep: Int = 10, val vmax: Int = 70, val finalMin: Int = 30, val ringSec: Int = 30,
+        val azanOn: Boolean = true, val azanVol: Int = 45, val mid: Boolean = true, val parts: Int = 6,
+        val v0: Int = 45, val vstep: Int = 10, val vmax: Int = 65, val finalMin: Int = 30, val ringSec: Int = 30,
         val silentVol: Int = 25
     )
 
@@ -63,10 +63,10 @@ object Reminders {
             o?.optBoolean("on", true) ?: true, o?.optInt("lead", 30) ?: 30, o?.optInt("warn", 2) ?: 2,
             o?.optString("style", "n") ?: "n", o?.optInt("snooze", 10) ?: 10,
             o?.optBoolean("pray", true) ?: true, o?.optBoolean("prayEnd", true) ?: true,
-            o?.optBoolean("azanOn", true) ?: true, (o?.optInt("azanVol", 30) ?: 30).coerceIn(0, 100),
+            o?.optBoolean("azanOn", true) ?: true, (o?.optInt("azanVol", 45) ?: 45).coerceIn(0, 100),
             o?.optBoolean("mid", true) ?: true, (o?.optInt("parts", 6) ?: 6).coerceIn(2, 12),
-            (o?.optInt("v0", 50) ?: 50).coerceIn(0, 100), (o?.optInt("vstep", 10) ?: 10).coerceIn(0, 50),
-            (o?.optInt("vmax", 70) ?: 70).coerceIn(0, 100), (o?.optInt("finalMin", 30) ?: 30).coerceIn(5, 120),
+            (o?.optInt("v0", 45) ?: 45).coerceIn(0, 100), (o?.optInt("vstep", 10) ?: 10).coerceIn(0, 50),
+            (o?.optInt("vmax", 65) ?: 65).coerceIn(0, 100), (o?.optInt("finalMin", 30) ?: 30).coerceIn(5, 120),
             (o?.optInt("ringSec", 30) ?: 30).coerceIn(5, 300), (o?.optInt("silentVol", 25) ?: 25).coerceIn(0, 100)
         )
     }
@@ -399,9 +399,11 @@ object Reminders {
         fun act(idx: Int, label: String, op: String, v: String = ""): Notification.Action =
             Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_notif), label, actPi(idx, op, v)).build()
 
-        if (popup) {
-            // ভাসমান পপআপ চালু: নোটিফিকেশন বারে শুধু লেখা
+        if (popup && !isTask) {
+            // পপআপ সরে গেলেও নোটিফিকেশন বার থেকে শব্দ/রিমাইন্ডার বন্ধ করা যায়
             b.setStyle(Notification.BigTextStyle().bigText(e.text))
+            if (e.kind != "pf") b.addAction(act(5, "✔ জেনেছি", "ack"))
+            b.addAction(act(6, "✕ বন্ধ", "stop_pray"))
         } else if (!isTask) {
             // নামাজ: ৫টি অবস্থা-বোতাম (ছোট ও বড় দুই রূপেই দেখা যায়)
             val rv = RemoteViews(ctx.packageName, R.layout.notif_pray)
