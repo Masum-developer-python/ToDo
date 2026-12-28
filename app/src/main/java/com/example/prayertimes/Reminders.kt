@@ -119,8 +119,7 @@ object Reminders {
             if (cfg.pray) {
                 val acked = Prefs.acks(ctx)
                 for (pr in Planner.prayers(ctx, date)) {
-                    val completed = prayerCompleted(pr.status)
-                    if ("stop:${pr.key}@$date" in acked) continue
+                    if (prayerCompleted(pr.status) || "stop:${pr.key}@$date" in acked) continue
                     val range = WidgetRenderer.h12(pr.a, false) + "–" + WidgetRenderer.h12(pr.b, false)
                     val a0 = epoch(date, pr.a, tz)
                     val b0 = epoch(date, pr.b, tz)
@@ -141,7 +140,7 @@ object Reminders {
                         }
                     }
                     // শেষ রিমাইন্ডার
-                    if (cfg.prayEnd && !completed && finalAt > a0 + 5 * 60_000L) {
+                    if (cfg.prayEnd && finalAt > a0 + 5 * 60_000L) {
                         out.add(Ev("pf", pr.key, date, finalAt, "সালাত, সালাত — " + pr.name,
                             "ওয়াক্ত শেষ হতে " + WidgetRenderer.bn("${cfg.finalMin}") + " মিনিট বাকি", pr.color, "n", "prayer", cfg.vmax))
                     }
@@ -247,7 +246,7 @@ object Reminders {
                 val a = Prefs.acks(ctx)
                 val key = "$id@$date"
                 "stop:$key" in a || (kind == "pm" && key in a) ||
-                    (kind == "pf" && prayerCompleted(Planner.prayers(ctx, date).firstOrNull { it.key == id }?.status))
+                    prayerCompleted(Planner.prayers(ctx, date).firstOrNull { it.key == id }?.status)
             }
         } catch (e: Exception) { false }
     }
