@@ -338,10 +338,15 @@ object Reminders {
     }
 
     /** ভাসমান পপআপ: "অন্য অ্যাপের ওপর দেখানো" অনুমতি থাকলে ও সেটিংস চালু থাকলে */
-    fun popupOn(ctx: Context): Boolean {
-        if (!android.provider.Settings.canDrawOverlays(ctx)) return false
-        return try { JSONObject(Prefs.db(ctx) ?: "{}").optJSONObject("rem")?.optBoolean("popup", true) ?: true } catch (x: Exception) { true }
-    }
+    fun popupWanted(ctx: Context): Boolean =
+        try { JSONObject(Prefs.db(ctx) ?: "{}").optJSONObject("rem")?.optBoolean("popup", true) ?: true } catch (x: Exception) { true }
+
+    /** লক স্ক্রিনে পপআপ খুলতে "full-screen intent" অনুমতি লাগে (Android 14+ এ ব্যবহারকারীকে দিতে হতে পারে) */
+    fun canFsi(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < 34 || ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+
+    fun popupOn(ctx: Context): Boolean =
+        popupWanted(ctx) && (android.provider.Settings.canDrawOverlays(ctx) || canFsi(ctx))
 
     fun popupIntent(ctx: Context, e: Ev): Intent = Intent(ctx, ReminderPopupActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -407,8 +412,14 @@ object Reminders {
         } else if (!isTask) {
             // নামাজ: ৫টি অবস্থা-বোতাম (ছোট ও বড় দুই রূপেই দেখা যায়)
             val rv = RemoteViews(ctx.packageName, R.layout.notif_pray)
-            rv.setTextViewText(R.id.np_title, e.title)
-            rv.setTextViewText(R.id.np_text, e.text)
+            val shortName = when {
+                e.title.contains("— ") -> e.title.substringAfter("— ")
+                e.title.contains("-এর") -> e.title.substringBefore("-এর")
+                else -> e.title
+            }
+            val volText = if (e.vol > 0 && e.kind != "pf") " " + WidgetRenderer.bn("(${e.vol}%)") else ""
+            rv.setTextViewText(R.id.np_title, shortName + volText)
+            rv.setTextViewText(R.id.np_text, "")
             fun btn(id: Int, idx: Int, v: String, sym: String, label: String) {
                 val s = SpannableString("$sym\n$label")
                 s.setSpan(RelativeSizeSpan(1.7f), 0, sym.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -459,7 +470,7 @@ object Reminders {
         // শুরুর সতর্কতা, ওয়াক্ত শুরু ও অ্যালার্মে স্ক্রিন জ্বলে ওঠে
         if (e.kind == "ts" || e.kind == "te" || !isTask || alarm) wake(ctx)
         nm.notify(e.nid, n)
-        if (popup) launchPopup(ctx, e)
+        if (popup && android.provider.Settings.canDrawOverlays(ctx)) launchPopup(ctx, e)
         if (isTask) {
             AudioService.play(ctx, if (alarm) "system_alarm" else "system_notification",
                 if (e.kind == "te") 50 else if (alarm) 75 else 60, false, 100)
