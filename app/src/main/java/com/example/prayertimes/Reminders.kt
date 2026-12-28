@@ -35,9 +35,9 @@ object Reminders {
     const val ACTION_FIRE = "com.example.prayertimes.REMIND_FIRE"
     const val ACTION_DO = "com.example.prayertimes.REMIND_DO"
     const val ACTION_SNOOZE_FIRE = "com.example.prayertimes.REMIND_SNOOZE_FIRE"
-    private const val CH_N = "tasks_n2"
-    private const val CH_A = "tasks_a2"
-    private const val CH_S = "start2"
+    private const val CH_N = "tasks_n3"
+    private const val CH_A = "tasks_a3"
+    private const val CH_S = "start3"
     private const val CH_PR = "pray3"
     private val OLD_CH = listOf("tasks_n", "tasks_a", "prayer", "pray_start2", "pray_start2a", "pray_end2", "pray_end2s")
 
@@ -53,7 +53,7 @@ object Reminders {
     class Cfg(
         val on: Boolean, val lead: Int, val warn: Int, val style: String, val snooze: Int, val pray: Boolean, val prayEnd: Boolean,
         val azanOn: Boolean = true, val azanVol: Int = 30, val mid: Boolean = true, val parts: Int = 6,
-        val v0: Int = 15, val vstep: Int = 10, val vmax: Int = 70, val finalMin: Int = 30, val ringSec: Int = 30,
+        val v0: Int = 50, val vstep: Int = 10, val vmax: Int = 70, val finalMin: Int = 30, val ringSec: Int = 30,
         val silentVol: Int = 25
     )
 
@@ -65,7 +65,7 @@ object Reminders {
             o?.optBoolean("pray", true) ?: true, o?.optBoolean("prayEnd", true) ?: true,
             o?.optBoolean("azanOn", true) ?: true, (o?.optInt("azanVol", 30) ?: 30).coerceIn(0, 100),
             o?.optBoolean("mid", true) ?: true, (o?.optInt("parts", 6) ?: 6).coerceIn(2, 12),
-            (o?.optInt("v0", 15) ?: 15).coerceIn(0, 100), (o?.optInt("vstep", 10) ?: 10).coerceIn(0, 50),
+            (o?.optInt("v0", 50) ?: 50).coerceIn(0, 100), (o?.optInt("vstep", 10) ?: 10).coerceIn(0, 50),
             (o?.optInt("vmax", 70) ?: 70).coerceIn(0, 100), (o?.optInt("finalMin", 30) ?: 30).coerceIn(5, 120),
             (o?.optInt("ringSec", 30) ?: 30).coerceIn(5, 300), (o?.optInt("silentVol", 25) ?: 25).coerceIn(0, 100)
         )
@@ -228,9 +228,9 @@ object Reminders {
             nm.createNotificationChannel(c)
         }
         val vib = longArrayOf(0, 300, 200, 300)
-        ch(CH_N, "কাজের আগাম রিমাইন্ডার", "কাজ শুরুর আগে সাধারণ নোটিফিকেশন", Color.BLUE, vib, notifUri, aaN)
-        ch(CH_S, "কাজ শুরুর সতর্কতা", "শুরুর ঠিক আগে — স্ক্রিন জ্বলে", Color.BLUE, longArrayOf(0, 400, 200, 400), notifUri, aaN)
-        ch(CH_A, "অ্যালার্ম", "জোরালো অ্যালার্মের মতো রিমাইন্ডার", Color.RED, longArrayOf(0, 700, 300, 700, 300, 700), alarmUri, aaA)
+        ch(CH_N, "কাজের আগাম রিমাইন্ডার", "কাজ শুরুর আগে সাধারণ নোটিফিকেশন", Color.BLUE, vib, null, aaN)
+        ch(CH_S, "কাজ শুরুর সতর্কতা", "শুরুর ঠিক আগে — স্ক্রিন জ্বলে", Color.BLUE, longArrayOf(0, 400, 200, 400), null, aaN)
+        ch(CH_A, "অ্যালার্ম", "জোরালো অ্যালার্মের মতো রিমাইন্ডার", Color.RED, longArrayOf(0, 700, 300, 700, 300, 700), null, aaA)
         ch(prayCh(ctx), "নামাজের রিমাইন্ডার", "ওয়াক্ত শুরু, মাঝের ও শেষের রিমাইন্ডার — ভাইব্রেশনসহ", Color.GREEN, vib,
             if (prayCh(ctx).endsWith("d")) notifUri else null, aaN)
     }
@@ -350,7 +350,7 @@ object Reminders {
             .setCategory(if (alarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
         if (Build.VERSION.SDK_INT < 26) {
-            b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
+            b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_VIBRATE or Notification.DEFAULT_LIGHTS)
         }
         val ex = Bundle()
         ex.putString("rkind", e.kind); ex.putString("rid", e.id); ex.putString("rdate", e.date)
@@ -420,7 +420,6 @@ object Reminders {
             b.setFullScreenIntent(openPi, true)
             if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(settings(ctx).ringSec * 1000L)
             if (Build.VERSION.SDK_INT < 26) {
-                b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
                 b.setVibrate(longArrayOf(0, 700, 300, 700, 300, 700))
             }
         }
@@ -429,6 +428,10 @@ object Reminders {
         // শুরুর সতর্কতা, ওয়াক্ত শুরু ও অ্যালার্মে স্ক্রিন জ্বলে ওঠে
         if (e.kind == "ts" || !isTask || alarm) wake(ctx)
         nm.notify(e.nid, n)
+        if (isTask) {
+            AudioService.play(ctx, if (alarm) "system_alarm" else "system_notification",
+                if (alarm) 75 else 60, false, 100)
+        }
         if (!isTask && hasRaw(ctx, "salat_salat") && hasRaw(ctx, "azan_hayya")) {
             // নিজস্ব ভলিউমে শব্দ: ওয়াক্ত শুরুতে আযান, তারপর "আসসালাত" রিমাইন্ডার
             val cf = settings(ctx)

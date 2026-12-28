@@ -15,12 +15,10 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 
-/**
- * আযান/"আসসালাত" ক্লিপ নির্দিষ্ট ভলিউমে বাজায় (ফোনের নোটিফিকেশন-ভলিউমের শতাংশ)।
- * ফোন সাইলেন্ট বা ভাইব্রেট মোডে থাকলে বাজায় না (শুধু নোটিফিকেশনের ভাইব্রেশন)।
- * অডিও res/raw/<নাম>.mp3 থেকে।
- */
+/** Plays prayer reminders on the alarm stream without changing ringer mode. */
 class AudioService : Service() {
+    private val alarmStream = AudioManager.STREAM_ALARM
+    private var restoreVolume: Pair<Int, Int>? = null
     private var mp: MediaPlayer? = null
     private val h = Handler(Looper.getMainLooper())
 
@@ -33,36 +31,54 @@ class AudioService : Service() {
         var vol = ((intent?.getIntExtra("vol", 30) ?: 30).coerceIn(0, 100)) / 100f
         val vf = ((intent?.getIntExtra("vf", 25) ?: 25).coerceIn(0, 100)) / 100f
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val id = resources.getIdentifier(name, "raw", packageName)
-        // সাধারণ মোড: নোটিফিকেশন-ভলিউমের শতাংশ। ভাইব্রেট মোড: অ্যালার্ম-স্ট্রিমে (ভাইব্রেট মোডেও শোনা যায়) কমানো ভলিউম। সাইলেন্ট: বাজে না
-        var usage = AudioAttributes.USAGE_NOTIFICATION
-        when (am.ringerMode) {
-            AudioManager.RINGER_MODE_VIBRATE -> { usage = AudioAttributes.USAGE_ALARM; vol *= vf }
-            AudioManager.RINGER_MODE_SILENT -> vol = 0f
+        val tone = when (name) {
+            "system_alarm" -> android.media.RingtoneManager.getActualDefaultRingtoneUri(this, android.media.RingtoneManager.TYPE_ALARM)
+            "system_notification" -> android.media.RingtoneManager.getActualDefaultRingtoneUri(this, android.media.RingtoneManager.TYPE_NOTIFICATION)
+            else -> null
         }
-        if (id == 0 || vol <= 0f) {
-            if (preview && id != 0) {
-                h.post { android.widget.Toast.makeText(this, "ফোন সাইলেন্ট মোডে বা ভাইব্রেট-ভলিউম বন্ধ — শব্দ বাজবে না", android.widget.Toast.LENGTH_LONG).show() }
+        val id = if (tone == null) resources.getIdentifier(if (name.startsWith("system_")) "salat_salat" else name, "raw", packageName) else 0
+        h.removeCallbacksAndMessages(null)
+        release()
+        if (am.ringerMode == AudioManager.RINGER_MODE_VIBRATE) vol *= vf
+        if ((id == 0 && tone == null) || vol <= 0f) {
+            if (preview && (id != 0 || tone != null)) {
+                h.post { android.widget.Toast.makeText(this, "এই রিমাইন্ডারের ভলিউম বন্ধ — শব্দ বাজবে না", android.widget.Toast.LENGTH_LONG).show() }
             }
             stopSelf()
             return START_NOT_STICKY
         }
-        release()
         try {
+            val max = am.getStreamMaxVolume(alarmStream)
+            if (!preview && max > 0) {
+                val before = am.getStreamVolume(alarmStream)
+                val target = kotlin.math.ceil(max * vol).toInt().coerceIn(1, max)
+                if (before < target && !am.isVolumeFixed) {
+                    try {
+                        restoreVolume = before to target
+                        am.setStreamVolume(alarmStream, target, 0)
+                        restoreVolume = before to am.getStreamVolume(alarmStream)
+                    } catch (e: RuntimeException) {
+                        android.util.Log.w("PrayerAudio", "Alarm volume change unavailable", e)
+                    }
+                }
+                val actual = am.getStreamVolume(alarmStream)
+                if (actual > 0) vol = (vol * max / actual).coerceIn(0f, 1f)
+            }
             val m = MediaPlayer()
+            mp = m
             m.setAudioAttributes(
-                AudioAttributes.Builder().setUsage(usage)
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
             )
-            val afd = resources.openRawResourceFd(id)
-            m.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            afd.close()
+            if (tone != null) m.setDataSource(this, tone)
+            else resources.openRawResourceFd(id).use { afd ->
+                m.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            }
             m.setVolume(vol, vol)
             m.setOnCompletionListener { stopSelf() }
             m.setOnErrorListener { _, _, _ -> stopSelf(); true }
             m.prepare()
             m.start()
-            mp = m
             h.postDelayed({ stopSelf() }, 90_000L)
         } catch (e: Exception) {
             stopSelf()
@@ -85,6 +101,18 @@ class AudioService : Service() {
         try { mp?.stop() } catch (e: Exception) { }
         try { mp?.release() } catch (e: Exception) { }
         mp = null
+        val levels = restoreVolume
+        restoreVolume = null
+        if (levels != null && levels.first != levels.second) {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            try {
+                if (am.getStreamVolume(alarmStream) == levels.second) {
+                    am.setStreamVolume(alarmStream, levels.first, 0)
+                }
+            } catch (e: RuntimeException) {
+                android.util.Log.w("PrayerAudio", "Alarm volume restore unavailable", e)
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -94,7 +122,7 @@ class AudioService : Service() {
     }
 
     companion object {
-        /** vol = ০–১০০ (নোটিফিকেশন-ভলিউমের শতাংশ); vf = ভাইব্রেট মোডে ভলিউমের কত শতাংশ (০ = বাজবে না); preview = অ্যাপের "শুনুন" বোতাম */
+        /** vol = ০–১০০ (অ্যালার্ম-ভলিউমের সর্বোচ্চ মাত্রার শতাংশ); vf = ভাইব্রেট মোডে ভলিউমের কত শতাংশ (০ = বাজবে না); preview = অ্যাপের "শুনুন" বোতাম */
         fun play(ctx: Context, name: String, vol: Int, preview: Boolean = false, vf: Int = 25) {
             val i = Intent(ctx, AudioService::class.java).putExtra("name", name).putExtra("vol", vol).putExtra("force", preview).putExtra("vf", vf)
             try {
