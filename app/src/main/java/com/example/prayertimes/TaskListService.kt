@@ -91,6 +91,12 @@ class TaskListService : RemoteViewsService() {
             return (lidx?.optInt(job, 0) ?: 0) > 0
         }
 
+        private fun taskRow(): RemoteViews = RemoteViews(ctx.packageName, R.layout.task_item).apply {
+            setViewVisibility(R.id.item_arrow, View.INVISIBLE)
+            setTextViewText(R.id.item_arrow, "")
+            setViewVisibility(R.id.item_indent, View.GONE)
+        }
+
         override fun getViewAt(position: Int): RemoteViews {
             val r = rows[position]
             val pr = r.pray
@@ -108,7 +114,7 @@ class TaskListService : RemoteViewsService() {
                     rv.setOnClickFillInIntent(R.id.nm_x, act("note_close"))
                     return rv
                 }
-                val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+                val rv = taskRow()
                 scaleRow(rv)
                 rv.setTextViewText(R.id.item_dot, "◆")
                 rv.setTextColor(R.id.item_dot, Color.parseColor("#00796b"))
@@ -126,7 +132,7 @@ class TaskListService : RemoteViewsService() {
 
             // ---- নামাজ: পাঁচটি অপশন পরপর ----
             if (pr != null) {
-                val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+                val rv = taskRow()
                 scaleRow(rv)
                 val day = if (pr.date == today) "" else " (গতকাল)"
                 rv.setTextViewText(R.id.item_dot, "◉")
@@ -143,7 +149,7 @@ class TaskListService : RemoteViewsService() {
             }
 
             // ---- সময়ের কাজ: সাধারণ / মূল / ছোট ----
-            val rv = RemoteViews(ctx.packageName, R.layout.task_item)
+            val rv = taskRow()
             scaleRow(rv)
             val it = tk!!
             val time = it.at + (if (it.end.isNotEmpty()) "–" + it.end else "")
@@ -156,12 +162,11 @@ class TaskListService : RemoteViewsService() {
             val tg = it.job.tags[it.date]
             val nm = it.job.short.ifEmpty { it.job.title } + (if (tg.isNullOrEmpty()) "" else " · $tg")
             rv.setTextViewText(R.id.item_title, nm + (if (isParent && it.status == "done") " ✓" else ""))
-            if (isParent) {
+            if (isParent && r.hasVisibleChildren) {
                 rv.setViewVisibility(R.id.item_arrow, View.VISIBLE)
                 rv.setTextViewText(R.id.item_arrow, if (r.expanded) "▾" else "▸")
                 rv.setOnClickFillInIntent(R.id.item_arrow, act("toggle", it.sid, today, if (r.expanded) "0" else "1"))
             }
-            if (isSub) rv.setViewVisibility(R.id.item_indent, View.VISIBLE)
 
             val edit = act("edit", it.job.id, it.date)
             slot(rv, 0, R.drawable.ic_edit, "সম্পাদনা", edit)
