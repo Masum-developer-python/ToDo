@@ -178,8 +178,8 @@ class TaskListService : RemoteViewsService() {
             } else slot(rv, 1, null)
             slot(rv, 2, null)
             val canMark = !isSub || r.parentDone
-            if ((isParent || isSub) && canMark) {
-                slot(rv, 3, R.drawable.ic_cross_r, if (isParent) "অনুপস্থিত" else "অফ গেছে", act("skip", it.sid, it.date))
+            if (canMark) {
+                slot(rv, 3, R.drawable.ic_cross_r, if (isParent) "অনুপস্থিত" else if (isSub) "অফ গেছে" else "বাদ", act("skip", it.sid, it.date))
             } else slot(rv, 3, null)
             if (canMark) {
                 slot(rv, 4, R.drawable.ic_check, if (isParent) "উপস্থিত" else if (isSub) "হয়েছে" else "শেষ", act("done", it.sid, it.date))

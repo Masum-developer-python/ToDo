@@ -65,15 +65,15 @@ class TaskWidgetProvider : AppWidgetProvider() {
             val f = Math.max(1.0, Math.min(1.4, Math.min(hDp / 230.0, wDp / 330.0)))
             val sp = android.util.TypedValue.COMPLEX_UNIT_SP
             val fc = Math.min(f, 1.3)
-            v.setTextViewTextSize(R.id.tw_clock, sp, (60.0 * fc).toFloat())
-            v.setTextViewTextSize(R.id.tw_sec, sp, (28.0 * fc).toFloat())
+            v.setTextViewTextSize(R.id.tw_clock, sp, (64.0 * fc).toFloat())
+            v.setTextViewTextSize(R.id.tw_sec, sp, (30.0 * fc).toFloat())
             v.setTextViewTextSize(R.id.tw_day, sp, (14.0 * f).toFloat())
             // ডান কোণার বোতাম: আইকন চওড়া-উচ্চতার ছোট অনুপাত (f) ধরে বড়; বাড়তি উচ্চতা সারিগুলোর মাঝের ফাঁকা হয়ে ছড়ায়
             for (b in intArrayOf(R.id.tw_up, R.id.tw_down)) v.setTextViewTextSize(b, sp, (18.0 * f).toFloat())
             for (b in intArrayOf(R.id.tw_note, R.id.tw_calc, R.id.tw_cost, R.id.tw_add)) v.setTextViewTextSize(b, sp, (20.0 * f).toFloat())
             v.setTextViewTextSize(R.id.tw_net, sp, (9.0 * f).toFloat())
             v.setTextViewTextSize(R.id.tw_fin, sp, (8.0 * f).toFloat())
-            val avail = hDp - 12.0 - (14.0 + 60.0 * fc)
+            val avail = hDp - 12.0 - (14.0 + 64.0 * fc)
             val listH = Math.max(112.0, avail * 0.46)
             val graphH = avail - listH
             val ratio = (graphH / (wDp - 12.0)).coerceIn(0.2, 0.9)

@@ -464,7 +464,7 @@ object Reminders {
                 b.setVibrate(longArrayOf(0, 700, 300, 700, 300, 700))
             }
         }
-        if (popup && !alarm && (!isTask || e.kind == "ts" || e.kind == "te")) b.setFullScreenIntent(popupPi, true)
+        if (!alarm && popupPi != null && canFsi(ctx)) b.setFullScreenIntent(popupPi, true)
         val n = b.build()
         if (alarm) n.flags = n.flags or Notification.FLAG_INSISTENT
         // শুরুর সতর্কতা, ওয়াক্ত শুরু ও অ্যালার্মে স্ক্রিন জ্বলে ওঠে
