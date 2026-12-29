@@ -9,6 +9,9 @@ import java.util.TimeZone
 object WidgetRenderer {
     const val DANGER = "#8b0000"
 
+    /** "এখন"-এর সময় ৩০ সেকেন্ড পিছিয়ে দেখানো (গ্রাফের এখন-রেখা, সময়ের বক্স ও পরবর্তী-গণনা) */
+    const val NOW_LAG_MS = 30_000L
+
     val MONTHS = arrayOf("জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
         "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর")
 
@@ -64,7 +67,7 @@ object WidgetRenderer {
     fun snap(ctx: Context): Snap {
         val cfg = Prefs.load(ctx)
         val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-        cal.timeInMillis = System.currentTimeMillis() + (cfg.tz * 3600000).toLong()
+        cal.timeInMillis = System.currentTimeMillis() - NOW_LAG_MS + (cfg.tz * 3600000).toLong()
         val y = cal.get(Calendar.YEAR); val m = cal.get(Calendar.MONTH) + 1; val d = cal.get(Calendar.DAY_OF_MONTH)
         val now = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0 + cal.get(Calendar.SECOND) / 3600.0
         val today = PrayerCalc.compute(cfg.lat, cfg.lon, cfg.tz, cfg.method, y, m, d)
@@ -125,7 +128,7 @@ object WidgetRenderer {
     fun render(ctx: Context, bw: Int = TW, ratio: Double = 0.0): Bitmap {
         val cfg = Prefs.load(ctx)
         val dayMs = 86400000L
-        val nowMs = System.currentTimeMillis() + (cfg.tz * 3600000).toLong()
+        val nowMs = System.currentTimeMillis() - NOW_LAG_MS + (cfg.tz * 3600000).toLong()
         val mid0 = Math.floorDiv(nowMs, dayMs) * dayMs
         val nowH = (nowMs - mid0) / 3600000.0
         val centerH = nowH + Prefs.shift(ctx)

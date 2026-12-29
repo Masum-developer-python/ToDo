@@ -26,13 +26,13 @@
                 android:id="@+id/tw_clock"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:format12Hour="h:mm" android:format24Hour="h:mm"
-                android:textColor="#0B1A3D" android:textSize="44sp" android:textStyle="bold"
+                android:textColor="#0B1A3D" android:textSize="60sp" android:textStyle="bold"
                 android:singleLine="true" android:includeFontPadding="false" />
             <TextClock
                 android:id="@+id/tw_sec"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:format12Hour=":ss" android:format24Hour=":ss"
-                android:textColor="#8B0000" android:textSize="20sp" android:textStyle="bold"
+                android:textColor="#8B0000" android:textSize="28sp" android:textStyle="bold"
                 android:singleLine="true" android:includeFontPadding="false" />
         </LinearLayout>
 
