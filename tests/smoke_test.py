@@ -25,7 +25,7 @@ async def main():
                 await pg.click('#modeBtn'); await pg.click(f'#modeMenu [data-m={m}]'); await pg.wait_for_timeout(150)
             if await pg.evaluate("$('plot').clientWidth") < 100: fails.append(q + ' গ্রাফ ছোট')
             if 'po=1' not in q:
-                await pg.click('#plus'); await pg.click('#tySimple'); await pg.fill('#titleIn', 'টেস্ট')
+                await pg.click('#bnav [aria-label="কাজ যোগ"]'); await pg.click('#tySimple'); await pg.fill('#titleIn', 'টেস্ট')
                 await pg.click('#repSeg [data-sv=daily]'); await pg.fill('#at', '06:00'); await pg.click('.sbar button:first-child'); await pg.wait_for_timeout(200)
                 if await pg.evaluate("db.jobs.filter(j=>j.title==='টেস্ট'&&j.repeat==='daily').length") != 1: fails.append('কাজ সংরক্ষণ হয়নি')
                 await pg.evaluate("$('qn').click()"); await pg.wait_for_timeout(250)
