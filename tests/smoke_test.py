@@ -10,7 +10,7 @@ async def main():
     fails = []
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for q, want, graph in [('?app=1&mode=day', 8, 2), ('?app=1&mode=week&po=1', 5, 0)]:
+        for q, want, graph in [('?app=1&mode=day', 8, 4), ('?app=1&mode=week&po=1', 5, 2)]:
             pg = await b.new_page(viewport={'width': 360, 'height': 740}); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
             await pg.add_init_script(MOCK); await pg.goto(PAGE + q); await pg.wait_for_timeout(600)
@@ -29,7 +29,7 @@ async def main():
                 await pg.click('#repSeg [data-sv=daily]'); await pg.fill('#at', '06:00'); await pg.click('.sbar button:first-child'); await pg.wait_for_timeout(200)
                 if await pg.evaluate("db.jobs.filter(j=>j.title==='টেস্ট'&&j.repeat==='daily').length") != 1: fails.append('কাজ সংরক্ষণ হয়নি')
                 await pg.evaluate("$('qn').click()"); await pg.wait_for_timeout(250)
-                if await pg.evaluate(IDX) != 4: fails.append('নৈমিত্তিক পাতায় যায়নি')
+                if await pg.evaluate(IDX) != 6: fails.append('নৈমিত্তিক পাতায় যায়নি')
                 await pg.evaluate("$('ntOpen').click()")
                 if not await pg.evaluate("$('ntdlg').open"): fails.append('নোটিফিকেশন সেটিংস খোলেনি')
             if errs: fails.append(q + ' JS ত্রুটি: ' + '; '.join(errs))
