@@ -15,12 +15,12 @@ class UpdateJobService : JobService() {
         Thread {
             val p = ctx.getSharedPreferences("daily_update", Context.MODE_PRIVATE)
             if (Prefs.updMode(ctx) != "off") {
-                p.edit().putLong("attempt", System.currentTimeMillis()).commit()
+                if (params.jobId != 4244) p.edit().putLong("attempt", System.currentTimeMillis()).commit()
                 try { Updater.background(ctx) } catch (e: Exception) { Log.w("DailyUpdate", "Check failed", e) }
             }
             android.os.Handler(mainLooper).post {
                 jobFinished(params, false)
-                schedule(ctx, true)
+                if (params.jobId != 4244) schedule(ctx, true)
             }
         }.start()
         return true
@@ -34,7 +34,18 @@ class UpdateJobService : JobService() {
                 val js = ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
                 val id = 4243
                 js.cancel(4242)
-                if (Prefs.updMode(ctx) == "off") { js.cancel(id); return }
+                if (Prefs.updMode(ctx) == "off") { js.cancel(id); js.cancel(4244); return }
+                // "কতক্ষণ পর পর" (ঐচ্ছিক): পর্যায়ক্রমিক কাজ; অ্যান্ড্রয়েডে সর্বনিম্ন ১৫ মিনিট
+                val every = Prefs.updEvery(ctx)
+                if (every > 0) {
+                    if (replace || js.getPendingJob(4244) == null) {
+                        js.schedule(JobInfo.Builder(4244, ComponentName(ctx, UpdateJobService::class.java))
+                            .setPeriodic(every * 60_000L)
+                            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                            .setPersisted(true)
+                            .build())
+                    }
+                } else js.cancel(4244)
                 if (!replace && js.getPendingJob(id) != null) return
                 val now = Calendar.getInstance()
                 val morning = (now.clone() as Calendar).apply {

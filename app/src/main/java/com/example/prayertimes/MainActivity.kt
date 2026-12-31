@@ -195,6 +195,21 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun updTime(): String = Prefs.updTime(ctx)
 
+        /** কতক্ষণ পর পর (মিনিট; ০ = বন্ধ) */
+        @JavascriptInterface
+        fun updEvery(): Int = Prefs.updEvery(ctx)
+
+        @JavascriptInterface
+        fun setUpdEvery(m: Int) {
+            Prefs.setUpdEvery(ctx, m)
+            UpdateJobService.schedule(ctx, true)
+            toast(if (Prefs.updEvery(ctx) > 0) "প্রতি " + Prefs.updEvery(ctx) + " মিনিট পর পর আপডেট খোঁজা হবে" else "পর পর খোঁজা বন্ধ")
+        }
+
+        /** শেষ ইনস্টল-ত্রুটির বার্তা (খালি = নেই) */
+        @JavascriptInterface
+        fun updErr(): String = Prefs.updErr(ctx)
+
         @JavascriptInterface
         fun setUpdTime(t: String) {
             Prefs.setUpdTime(ctx, t)

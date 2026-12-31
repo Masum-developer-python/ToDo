@@ -135,6 +135,14 @@ object Prefs {
     /** রোজ কখন নতুন সংস্করণ খুঁজবে (HH:MM, ডিফল্ট ০৬:৩০) */
     fun updTime(c: Context): String = sp(c).getString("updTime", "06:30") ?: "06:30"
     fun setUpdTime(c: Context, v: String) { sp(c).edit().putString("updTime", if (Regex("([01]\\d|2[0-3]):[0-5]\\d").matches(v)) v else "06:30").apply() }
+    /** কতক্ষণ পর পর খুঁজবে (মিনিট; ০ = বন্ধ; অন্যথায় ১৫–১৪৪০) */
+    fun updEvery(c: Context): Int = sp(c).getInt("updEvery", 0)
+    fun setUpdEvery(c: Context, m: Int) { sp(c).edit().putInt("updEvery", if (m <= 0) 0 else m.coerceIn(15, 1440)).apply() }
+    /** শেষ ইনস্টল-ত্রুটি (সেটিংসে দেখানো) ও স্বয়ংক্রিয় পুনরায়-চেষ্টার গণনা */
+    fun updErr(c: Context): String = sp(c).getString("updErr", "") ?: ""
+    fun setUpdErr(c: Context, v: String) { sp(c).edit().putString("updErr", v).apply() }
+    fun updRetry(c: Context): Int = sp(c).getInt("updRetry", 0)
+    fun setUpdRetry(c: Context, v: Int) { sp(c).edit().putInt("updRetry", v).apply() }
     fun updLast(c: Context): Long = sp(c).getLong("updLast", 0L)
     fun setUpdLast(c: Context, t: Long) { sp(c).edit().putLong("updLast", t).apply() }
     fun updNotified(c: Context): String = sp(c).getString("updNotified", "") ?: ""

@@ -104,7 +104,17 @@ object Updater {
     }
 
     /** পুরো ফাইল নামায় (আকার ও প্যাকেজ যাচাই সহ, ৩ বার চেষ্টা) — আধা-নামা APK-তে প্রথমবার ব্যর্থ হওয়া ঠেকায় */
+    /** ইনস্টল ব্যর্থ হলে কারণ সহ নোটিফিকেশন (টোস্ট মিস হলেও থাকে) */
+    fun notifyFail(ctx: Context, text: String) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val n = builder(ctx).setSmallIcon(R.drawable.ic_notif).setColor(Color.parseColor("#B71C1C"))
+            .setContentTitle("আপডেট ইনস্টল হয়নি").setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true).build()
+        nm.notify(4203, n)
+    }
+
     fun download(ctx: Context, url: String, expected: Long = 0L): File? {
+        Prefs.setUpdRetry(ctx, 0)
         val dir = File(ctx.cacheDir, "update").also { it.mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         for (attempt in 0 until 3) {
@@ -141,7 +151,6 @@ object Updater {
             try { pi.mySessions.forEach { try { pi.abandonSession(it.sessionId) } catch (e: Exception) { } } } catch (e: Exception) { }
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             params.setAppPackageName(ctx.packageName)
-            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             val id = pi.createSession(params)
             pi.openSession(id).use { s ->
                 f.inputStream().use { i -> s.openWrite("app", 0, f.length()).use { o -> i.copyTo(o); s.fsync(o) } }

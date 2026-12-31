@@ -40,6 +40,8 @@ class UpdateActivity : Activity() {
             return
         }
         live = this
+        Prefs.setUpdRetry(this, 0)
+        Prefs.setUpdErr(this, "")
         Toast.makeText(this, "আপডেট নামছে… একটু অপেক্ষা করুন", Toast.LENGTH_LONG).show()
         Prefs.setUpdInteractive(this)
         val ctx = applicationContext
