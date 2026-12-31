@@ -132,6 +132,9 @@ object Prefs {
     // ---- অ্যাপ আপডেট ----
     fun updMode(c: Context): String = sp(c).getString("updMode", "ask") ?: "ask"
     fun setUpdMode(c: Context, v: String) { sp(c).edit().putString("updMode", if (v in listOf("off", "ask", "auto")) v else "ask").apply() }
+    /** রোজ কখন নতুন সংস্করণ খুঁজবে (HH:MM, ডিফল্ট ০৬:৩০) */
+    fun updTime(c: Context): String = sp(c).getString("updTime", "06:30") ?: "06:30"
+    fun setUpdTime(c: Context, v: String) { sp(c).edit().putString("updTime", if (Regex("([01]\\d|2[0-3]):[0-5]\\d").matches(v)) v else "06:30").apply() }
     fun updLast(c: Context): Long = sp(c).getLong("updLast", 0L)
     fun setUpdLast(c: Context, t: Long) { sp(c).edit().putLong("updLast", t).apply() }
     fun updNotified(c: Context): String = sp(c).getString("updNotified", "") ?: ""

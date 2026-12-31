@@ -38,8 +38,9 @@ class UpdateJobService : JobService() {
                 if (!replace && js.getPendingJob(id) != null) return
                 val now = Calendar.getInstance()
                 val morning = (now.clone() as Calendar).apply {
-                    set(Calendar.HOUR_OF_DAY, 6)
-                    set(Calendar.MINUTE, 30)
+                    val hm = Prefs.updTime(ctx).split(":")
+                    set(Calendar.HOUR_OF_DAY, hm[0].toInt())
+                    set(Calendar.MINUTE, hm[1].toInt())
                     set(Calendar.SECOND, 0)
                     set(Calendar.MILLISECOND, 0)
                 }

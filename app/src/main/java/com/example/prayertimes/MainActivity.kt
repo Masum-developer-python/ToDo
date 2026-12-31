@@ -191,6 +191,28 @@ class MainActivity : Activity() {
             UpdateJobService.schedule(ctx)
         }
 
+        /** রোজ কখন আপডেট খোঁজা হবে ("HH:MM") */
+        @JavascriptInterface
+        fun updTime(): String = Prefs.updTime(ctx)
+
+        @JavascriptInterface
+        fun setUpdTime(t: String) {
+            Prefs.setUpdTime(ctx, t)
+            // আজকের নতুন সময় পেরিয়ে গেলে এখনই নয়, কাল থেকে; না পেরোলে আজই
+            val hm = Prefs.updTime(ctx).split(":")
+            val target = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, hm[0].toInt())
+                set(java.util.Calendar.MINUTE, hm[1].toInt())
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val past = target.timeInMillis <= System.currentTimeMillis()
+            ctx.getSharedPreferences("daily_update", Context.MODE_PRIVATE).edit()
+                .putLong("attempt", if (past) System.currentTimeMillis() else 0L).apply()
+            UpdateJobService.schedule(ctx, true)
+            toast("আপডেট খোঁজা হবে রোজ " + Prefs.updTime(ctx) + "-এ")
+        }
+
         /** এখনই নতুন সংস্করণ খোঁজে; ফল টোস্টে */
         @JavascriptInterface
         fun checkUpdate() {
