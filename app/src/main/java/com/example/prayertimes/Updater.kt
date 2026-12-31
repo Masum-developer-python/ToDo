@@ -82,7 +82,7 @@ object Updater {
     fun notifyAvailable(ctx: Context, info: Info) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (!nm.areNotificationsEnabled()) return
-        val i = Intent(ctx, UpdateActivity::class.java).putExtra("url", info.url).putExtra("tag", info.tag)
+        val i = Intent(ctx, UpdateActivity::class.java).putExtra("url", info.url).putExtra("tag", info.tag).putExtra("size", info.size)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pi = PendingIntent.getActivity(ctx, 4201, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val act = Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(ctx, R.drawable.ic_notif), "⬇ আপডেট", pi).build()
@@ -103,24 +103,42 @@ object Updater {
         nm.notify(4202, n)
     }
 
-    fun download(ctx: Context, url: String): File? {
-        return try {
-            val dir = File(ctx.cacheDir, "update").also { it.mkdirs() }
+    /** পুরো ফাইল নামায় (আকার ও প্যাকেজ যাচাই সহ, ৩ বার চেষ্টা) — আধা-নামা APK-তে প্রথমবার ব্যর্থ হওয়া ঠেকায় */
+    fun download(ctx: Context, url: String, expected: Long = 0L): File? {
+        val dir = File(ctx.cacheDir, "update").also { it.mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        for (attempt in 0 until 3) {
             val f = File(dir, apkName())
-            val c = URL(url).openConnection() as HttpURLConnection
-            c.connectTimeout = 15_000
-            c.readTimeout = 30_000
-            c.setRequestProperty("User-Agent", "planner-app-updater")
-            if (c.responseCode != 200) return null
-            c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
-            if (f.length() < 100_000L) null else f
-        } catch (e: Exception) { null }
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.connectTimeout = 15_000
+                c.readTimeout = 30_000
+                c.instanceFollowRedirects = true
+                c.setRequestProperty("User-Agent", "planner-app-updater")
+                if (c.responseCode == 200) {
+                    val len = c.contentLength.toLong()
+                    c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                    val want = if (expected > 0L) expected else len
+                    if (f.length() >= 100_000L && (want <= 0L || f.length() == want) && validApk(ctx, f)) return f
+                }
+            } catch (e: Exception) { }
+            f.delete()
+            try { Thread.sleep(1500L * (attempt + 1)) } catch (e: Exception) { }
+        }
+        return null
     }
+
+    private fun validApk(ctx: Context, f: File): Boolean = try {
+        val pi = ctx.packageManager.getPackageArchiveInfo(f.absolutePath, 0)
+        pi != null && pi.packageName == ctx.packageName
+    } catch (e: Exception) { false }
 
     /** ইনস্টল-সেশন। অ্যান্ড্রয়েড ১২+ এ নিঃশব্দ চেষ্টা (ফোন অনুমতি না দিলে নিশ্চিতকরণ চাইবে) */
     fun install(ctx: Context, f: File): Boolean {
         return try {
             val pi = ctx.packageManager.packageInstaller
+            // আগের অসমাপ্ত সেশন (যেমন ব্যাকগ্রাউন্ডে নামানো, নিশ্চিতকরণের অপেক্ষায়) নতুনটির সঙ্গে ঠোকাঠুকি করে — আগে বাতিল
+            try { pi.mySessions.forEach { try { pi.abandonSession(it.sessionId) } catch (e: Exception) { } } } catch (e: Exception) { }
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             params.setAppPackageName(ctx.packageName)
             if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
@@ -145,7 +163,7 @@ object Updater {
         val (st, info) = check(ctx)
         if (st != "new" || info == null) return
         if (mode == "auto" && canInstall(ctx)) {
-            val f = download(ctx, info.url)
+            val f = download(ctx, info.url, info.size)
             if (f != null && install(ctx, f)) return
         }
         if (Prefs.updNotified(ctx) != info.tag) {
