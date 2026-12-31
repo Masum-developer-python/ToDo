@@ -470,7 +470,8 @@ object Reminders {
         // শুরুর সতর্কতা, ওয়াক্ত শুরু ও অ্যালার্মে স্ক্রিন জ্বলে ওঠে
         if (e.kind == "ts" || e.kind == "te" || !isTask || alarm) wake(ctx)
         nm.notify(e.nid, n)
-        if (popup && android.provider.Settings.canDrawOverlays(ctx)) launchPopup(ctx, e)
+        // ওভারলে-অনুমতি না থাকলেও চেষ্টা (MIUI "ব্যাকগ্রাউন্ড পপ-আপ" অনুমতিতে চলতে পারে); ব্যর্থ হলে launchPopup নিজে ধরে নেয়
+        if (popupWanted(ctx)) launchPopup(ctx, e)
         if (isTask) {
             AudioService.play(ctx, if (alarm) "system_alarm" else "system_notification",
                 if (e.kind == "te") 50 else if (alarm) 75 else 60, false, 100)

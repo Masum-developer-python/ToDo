@@ -1,8 +1,8 @@
 <!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ক্যালকুলেটর</title>
 <style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#1f2937;color:#fff;font:16px system-ui;display:flex;flex-direction:column;padding:8px}
 #cTop{display:flex;justify-content:space-between}#cTop button{font-size:14px;padding:6px 12px;border:0;border-radius:8px;background:#374151;color:#fff}
-#cExp{min-height:22px;font-size:16px;text-align:right;color:#9fb0c8;word-break:break-all;margin-top:6px}#cRes{font-size:38px;text-align:right;min-height:52px;word-break:break-all}
-#cKeys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:6px}#cKeys button{font-size:19px;background:#374151;color:#fff;border:0;border-radius:10px}#cKeys .op{background:#0f766e}#cKeys .eq{background:#d97706}#cKeys .fn{background:#4b5563;font-size:16px}</style>
+#cExp{min-height:22px;font-size:16px;text-align:right;color:#9fb0c8;word-break:break-all;margin-top:6px}#cRes{font-size:44px;text-align:right;min-height:52px;word-break:break-all}
+#cKeys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:8px}#cKeys button{font-size:25px;background:#374151;color:#fff;border:0;border-radius:10px}#cKeys .op{background:#0f766e}#cKeys .eq{background:#d97706}#cKeys .fn{background:#4b5563;font-size:20px}</style>
 <div id="cTop"><button type="button" id="cSci"></button><button type="button" id="cClose">✕ বন্ধ</button></div><div id="cExp"></div><div id="cRes">0</div><div id="cKeys"></div>
 <script>const $=id=>document.getElementById(id),E=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CALC={e:'',deg:true,inv:false,sci:false,ans:0,fresh:false};

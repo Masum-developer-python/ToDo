@@ -23,7 +23,7 @@ class CalcActivity : Activity() {
         setContentView(web)
         web.loadUrl("file:///android_asset/calc.html")
         val dm = resources.displayMetrics
-        window.setLayout((dm.widthPixels * 0.94).toInt(), (dm.heightPixels * 0.78).toInt())
+        window.setLayout((dm.widthPixels * 0.98).toInt(), (dm.heightPixels * 0.9).toInt())
         window.setGravity(Gravity.BOTTOM)
         setFinishOnTouchOutside(true)
     }

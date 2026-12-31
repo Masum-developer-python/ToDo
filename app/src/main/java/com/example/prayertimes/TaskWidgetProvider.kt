@@ -74,7 +74,7 @@ class TaskWidgetProvider : AppWidgetProvider() {
             v.setTextViewTextSize(R.id.tw_net, sp, (9.0 * f).toFloat())
             v.setTextViewTextSize(R.id.tw_fin, sp, (8.0 * f).toFloat())
             val avail = hDp - 12.0 - (14.0 + 64.0 * fc)
-            val listH = Math.max(112.0, avail * 0.46)
+            val listH = Math.max(150.0, avail * 0.56)
             val graphH = avail - listH
             val ratio = (graphH / (wDp - 12.0)).coerceIn(0.2, 0.9)
             v.setImageViewBitmap(R.id.tw_img, WidgetRenderer.render(ctx, 420, ratio))

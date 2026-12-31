@@ -66,10 +66,10 @@ class TaskListService : RemoteViewsService() {
         private fun scaleRow(rv: RemoteViews) {
             if (sc <= 1.01f) return
             val sp = android.util.TypedValue.COMPLEX_UNIT_SP
-            rv.setTextViewTextSize(R.id.item_title, sp, 12.5f * sc)
-            rv.setTextViewTextSize(R.id.item_time, sp, 9.5f * sc)
-            rv.setTextViewTextSize(R.id.item_dot, sp, 13f * sc)
-            rv.setTextViewTextSize(R.id.item_arrow, sp, 15f * sc)
+            rv.setTextViewTextSize(R.id.item_title, sp, 15.5f * sc)
+            rv.setTextViewTextSize(R.id.item_time, sp, 11.5f * sc)
+            rv.setTextViewTextSize(R.id.item_dot, sp, 15f * sc)
+            rv.setTextViewTextSize(R.id.item_arrow, sp, 17f * sc)
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 for (id in slots) rv.setViewLayoutHeight(id, 36f * sc, android.util.TypedValue.COMPLEX_UNIT_DIP)
             }
