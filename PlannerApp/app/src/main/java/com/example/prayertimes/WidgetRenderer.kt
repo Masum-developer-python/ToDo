@@ -277,13 +277,18 @@ object WidgetRenderer {
         // ঘণ্টার দাগ ও ১২ ঘণ্টার লেবেল
         val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#222222"); strokeWidth = 1.5f }
         val hl = paint(Color.parseColor("#111111"), 12f, false, Paint.Align.CENTER)
+        val hlL = paint(Color.parseColor("#111111"), 12f, false, Paint.Align.LEFT)
+        val hlR = paint(Color.parseColor("#111111"), 12f, false, Paint.Align.RIGHT)
+        // ঘণ্টার সংখ্যা: শুধু জোড় (০, ২, ৪ … ২৪)। ২৪-এর পরে ০ নয় ("২৪০" হয়ে যায়) —
+        // মাঝরাত ভেতরে পড়লে শুধু "২৪"; একদম বাম কিনারায় এলে তবেই "০"
         for (k in Math.ceil(ws).toInt()..Math.floor(we).toInt()) {
             val hh = ((k % 24) + 24) % 24
             val x = xs(k.toDouble())
-            c.drawLine(x, barBottom, x, barBottom + if (hh % 3 == 0) 9f else 5f, tick)
-            if (hh % 3 == 0) {
-                val lab = (if (hh % 12 == 0) 12 else hh % 12).toString()
-                c.drawText(bn(lab), x, barBottom + 24f, hl)
+            c.drawLine(x, barBottom, x, barBottom + if (hh % 2 == 0) 9f else 5f, tick)
+            if (hh % 2 == 0) {
+                val num = if (hh == 0) (if (x <= 14f) 0 else 24) else hh
+                val p = if (x < 12f) hlL else if (x > w - 12f) hlR else hl
+                c.drawText(bn(num.toString()), x, barBottom + 24f, p)
             }
         }
 

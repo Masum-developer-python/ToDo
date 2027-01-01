@@ -12,6 +12,7 @@ class ReminderReceiver : BroadcastReceiver() {
             Reminders.ACTION_FIRE -> Reminders.fireDue(ctx)
             Reminders.ACTION_SNOOZE_FIRE -> Reminders.show(ctx, Reminders.evFrom(i))
             Reminders.ACTION_DO -> {
+                ReminderOverlay.dismiss()
                 val op = i.getStringExtra("op") ?: ""
                 val id = i.getStringExtra("id") ?: ""
                 val date = i.getStringExtra("date") ?: ""

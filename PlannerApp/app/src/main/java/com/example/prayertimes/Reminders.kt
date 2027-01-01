@@ -471,7 +471,13 @@ object Reminders {
         if (e.kind == "ts" || e.kind == "te" || !isTask || alarm) wake(ctx)
         nm.notify(e.nid, n)
         // ওভারলে-অনুমতি না থাকলেও চেষ্টা (MIUI "ব্যাকগ্রাউন্ড পপ-আপ" অনুমতিতে চলতে পারে); ব্যর্থ হলে launchPopup নিজে ধরে নেয়
-        if (popupWanted(ctx)) launchPopup(ctx, e)
+        if (popupWanted(ctx)) {
+            // আনলক অবস্থা: full-screen intent চলে না, ব্যাকগ্রাউন্ড অ্যাক্টিভিটিও আটকায় — তাই সরাসরি ভাসমান ওভারলে।
+            // লক/স্ক্রিন-বন্ধ: full-screen intent-এর অ্যাক্টিভিটি। ওভারলে ব্যর্থ হলেও অ্যাক্টিভিটিতে ফিরে যায়।
+            val autoMs = if (alarm) settings(ctx).ringSec * 1000L else 15 * 60_000L
+            val shown = ReminderOverlay.isUnlocked(ctx) && ReminderOverlay.show(ctx, popupIntent(ctx, e), autoMs)
+            if (!shown) launchPopup(ctx, e)
+        }
         if (isTask) {
             AudioService.play(ctx, if (alarm) "system_alarm" else "system_notification",
                 if (e.kind == "te") 50 else if (alarm) 75 else 60, false, 100)
