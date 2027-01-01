@@ -138,7 +138,7 @@ class TaskListService : RemoteViewsService() {
             val isParent = it.job.parent
             val isSub = r.parentTitle.isNotEmpty()
             mark(rv, R.drawable.mk_circle, it.job.color)
-            rv.setTextViewText(R.id.item_time, WidgetRenderer.bn(time).let { t -> if (r.day.isEmpty()) t else dayLabel(r.day) + " · " + t + (if (isParent) " · মূল কাজ" else "") })
+            rv.setTextViewText(R.id.item_time, WidgetRenderer.bn(time).let { t -> if (r.day.isEmpty()) t else dayLabel(r.day) + " · " + t })
             // তালিকায় সংক্ষিপ্ত নামই (না থাকলে শিরোনাম) + দিনের ট্যাগ
             val tg = it.job.tags[it.date]
             val nm = it.job.short.ifEmpty { it.job.title } + (if (tg.isNullOrEmpty()) "" else " · $tg")
