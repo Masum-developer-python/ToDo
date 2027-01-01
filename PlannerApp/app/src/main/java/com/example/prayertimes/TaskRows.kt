@@ -61,6 +61,7 @@ object TaskRows {
         // নৈমিত্তিক কাজ (সময় নেই) সবসময় সবার ওপরে
         val nl = Planner.notes(ctx, s.iso).map { Row(null, null, -100.0, "", it) }
         // কমপক্ষে ৫টি কাজ: আজকের বাকি কাজ (নৈমিত্তিক সহ) ৫টির কম হলে সামনের দিনগুলোর সাধারণ কাজ যোগ হয়।
+        // যোগ হয় সাধারণ কাজ ও মূল কাজ (যেমন মাদ্রাসা) — মূল কাজের ভেতরের ছোট কাজ/ক্লাস নয়।
         // আজ ৫টি বা বেশি থাকলে কিছুই যোগ হয় না (সবই স্ক্রলে)। নামাজ সবসময় শুধু আজকের।
         var need = MIN_TASKS - (tl.size + nl.size)
         val fut = ArrayList<Row>()
@@ -68,7 +69,7 @@ object TaskRows {
         while (need > 0 && off <= LOOKAHEAD_DAYS) {
             val d = Planner.shiftDate(s.iso, off)
             val items = Planner.today(ctx, d)
-                .filter { !it.job.parent && it.job.pid.isEmpty() && it.status.isEmpty() }
+                .filter { it.job.pid.isEmpty() && it.status.isEmpty() } // সাধারণ কাজ + মূল কাজ (ভেতরের ছোট কাজ/ক্লাস নয়)
                 .sortedBy { it.startH }
             for (it in items) {
                 if (need <= 0) break
