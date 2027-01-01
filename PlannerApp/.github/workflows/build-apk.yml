@@ -1,0 +1,58 @@
+name: Build APK
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find project folder (ZIP থাকলে খুলে নেয়)
+        run: |
+          ZIP=$(ls *.zip 2>/dev/null | head -1)
+          if [ -n "$ZIP" ]; then
+            rm -rf _src && mkdir _src && unzip -q "$ZIP" -d _src
+            echo "PROJECT_DIR=$(dirname $(find _src -name settings.gradle.kts | head -1))" >> $GITHUB_ENV
+          else
+            echo "PROJECT_DIR=$(dirname $(find . -name settings.gradle.kts -not -path './.git/*' | head -1))" >> $GITHUB_ENV
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.2
+      - name: Build both apps (full + prayer-only)
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle assembleFullDebug assemblePrayerDebug --stacktrace
+      - name: Name the APKs
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk planner.apk
+          cp app/build/outputs/apk/prayer/debug/app-prayer-debug.apk prayer.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            ${{ env.PROJECT_DIR }}/planner.apk
+            ${{ env.PROJECT_DIR }}/prayer.apk
+      - name: Publish release (both APKs)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          make_latest: true
+          files: |
+            ${{ env.PROJECT_DIR }}/planner.apk
+            ${{ env.PROJECT_DIR }}/prayer.apk
