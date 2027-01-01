@@ -1,0 +1,37 @@
+<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ক্যালকুলেটর</title>
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#1f2937;color:#fff;font:16px system-ui;display:flex;flex-direction:column;padding:8px}
+#cTop{display:flex;justify-content:space-between}#cTop button{font-size:14px;padding:6px 12px;border:0;border-radius:8px;background:#374151;color:#fff}
+#cExp{min-height:22px;font-size:16px;text-align:right;color:#9fb0c8;word-break:break-all;margin-top:6px}#cRes{font-size:44px;text-align:right;min-height:52px;word-break:break-all}
+#cKeys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:8px}#cKeys button{font-size:25px;background:#374151;color:#fff;border:0;border-radius:10px}#cKeys .op{background:#0f766e}#cKeys .eq{background:#d97706}#cKeys .fn{background:#4b5563;font-size:20px}</style>
+<div id="cTop"><button type="button" id="cSci"></button><button type="button" id="cClose">✕ বন্ধ</button></div><div id="cExp"></div><div id="cRes">0</div><div id="cKeys"></div>
+<script>const $=id=>document.getElementById(id),E=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CALC={e:'',deg:true,inv:false,sci:false,ans:0,fresh:false};
+try{CALC.sci=localStorage.getItem('calc-sci')==='1'}catch{}
+function calcEval(src,deg,ans){const T=[],re=/\s*(\d+\.?\d*|\.\d+|asin|acos|atan|sin|cos|tan|log|ln|sqrt|√|π|Ans|e|[+\-−×÷*\/^()!%])/y;let last=0,m;while(last<src.length){re.lastIndex=last;m=re.exec(src);if(!m){if(!src.slice(last).trim())break;throw new Error('x')}T.push(m[1]);last=re.lastIndex}
+ let i=0;const peek=()=>T[i],nx=()=>T[i++],FN=['sin','cos','tan','asin','acos','atan','log','ln','sqrt','√'],isStart=t=>t!==undefined&&(/^[\d.]/.test(t)||t==='('||t==='π'||t==='e'||t==='Ans'||FN.includes(t)),fact=n=>{if(n<0||n!==Math.floor(n)||n>170)return NaN;let r=1;for(let k=2;k<=n;k++)r*=k;return r},toR=v=>deg?v*Math.PI/180:v,fromR=v=>deg?v*180/Math.PI:v;
+ function E1(){let v=T1();while(peek()==='+'||peek()==='-'||peek()==='−'){const o=nx(),r=T1();v=o==='+'?v+r:v-r}return v}
+ function T1(){let v=U();for(;;){const t=peek();if(t==='×'||t==='*'){nx();v*=U()}else if(t==='÷'||t==='/'){nx();v/=U()}else if(isStart(t))v*=U();else break}return v}
+ function U(){const t=peek();if(t==='-'||t==='−'){nx();return -U()}if(t==='+'){nx();return U()}return P1()}
+ function P1(){const b=PF();if(peek()==='^'){nx();return Math.pow(b,U())}return b}
+ function PF(){let v=PR();while(peek()==='!'||peek()==='%'){v=nx()==='!'?fact(v):v/100}return v}
+ function arg(){if(peek()==='('){nx();const v=E1();if(peek()===')')nx();return v}return PF()}
+ function PR(){const t=nx();if(t===undefined)throw new Error('x');if(/^[\d.]/.test(t))return parseFloat(t);if(t==='('){const v=E1();if(peek()===')')nx();return v}if(t==='π')return Math.PI;if(t==='e')return Math.E;if(t==='Ans')return ans;if(!FN.includes(t))throw new Error('x');const a=arg();switch(t){case'sin':return Math.sin(toR(a));case'cos':return Math.cos(toR(a));case'tan':return Math.tan(toR(a));case'asin':return fromR(Math.asin(a));case'acos':return fromR(Math.acos(a));case'atan':return fromR(Math.atan(a));case'log':return Math.log10(a);case'ln':return Math.log(a);default:return a<0?NaN:Math.sqrt(a)}}
+ const r=E1();if(i<T.length)throw new Error('x');return r}
+function calcFmt(r){if(!isFinite(r))return null;if(Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9))return r.toExponential(6).replace(/\.?0+e/,'e');return String(parseFloat(r.toPrecision(12)))}
+function drawCalc(){const sci=CALC.sci,inv=CALC.inv;$('cSci').textContent=sci?'সাধারণ':'সায়েন্টিফিক';const K1=(t,c,v)=>`<button type="button" class="${c||''}" data-k="${E(v||t)}">${t}</button>`;let o='';
+ if(sci)o+=K1(inv?'2nd ●':'2nd','fn','inv')+K1(CALC.deg?'DEG':'RAD','fn','deg')+K1('(','fn')+K1(')','fn')+K1(inv?'sin⁻¹':'sin','fn',inv?'asin(':'sin(')+K1(inv?'cos⁻¹':'cos','fn',inv?'acos(':'cos(')+K1(inv?'tan⁻¹':'tan','fn',inv?'atan(':'tan(')+K1('⌫','fn')+K1('log','fn','log(')+K1('ln','fn','ln(')+K1('√','fn','√(')+K1('C','fn')+K1('x²','fn','^2')+K1('xʸ','fn','^')+K1('n!','fn','!')+K1('1/x','fn','inv1')+K1('π','fn')+K1('e','fn')+K1('Ans','fn')+K1('%','fn');
+ else o+=K1('C','fn')+K1('⌫','fn')+K1('%','fn')+K1('÷','op');
+ for(const row of [['7','8','9','×'],['4','5','6','−'],['1','2','3','+']])o+=row.map(t=>K1(t,'0123456789'.includes(t)?'':'op')).join('');
+ o+=K1('±','fn')+K1('0')+K1('.')+K1('=','eq');$('cKeys').innerHTML=o}
+function calcOut(){$('cExp').textContent=CALC.e;let r='';try{r=CALC.e?calcFmt(calcEval(CALC.e,CALC.deg,CALC.ans)):''}catch{r=''}$('cRes').textContent=CALC.fresh?CALC.e:(r===null?'ত্রুটি':(r||'0'))}
+function calcKey(k){const ops=['+','−','×','÷','^'];const isOp=ops.includes(k);if(k==='inv'){CALC.inv=!CALC.inv;drawCalc();return}if(k==='deg'){CALC.deg=!CALC.deg;drawCalc();calcOut();return}
+ if(k==='C'){CALC.e='';CALC.fresh=false}else if(k==='⌫'){CALC.e=CALC.e.replace(/(asin\(|acos\(|atan\(|sin\(|cos\(|tan\(|log\(|ln\(|√\(|Ans|.)$/,'');CALC.fresh=false}
+ else if(k==='='){let r;try{r=calcFmt(calcEval(CALC.e,CALC.deg,CALC.ans))}catch{r=null}if(r===null||r===''){$('cRes').textContent='ত্রুটি';return}CALC.ans=parseFloat(r);$('cExp').textContent=CALC.e+' =';CALC.e=r;CALC.fresh=true;$('cRes').textContent=r;return}
+ else if(k==='±'){const m=/^−\((.*)\)$/.exec(CALC.e);CALC.e=!CALC.e||/[+−×÷^(]$/.test(CALC.e)?CALC.e+'−':m?m[1]:'−('+CALC.e+')'}
+ else if(k==='inv1'){CALC.e=CALC.e?'1÷('+CALC.e+')':'';CALC.fresh=false}
+ else{if(CALC.fresh&&!isOp&&k!=='!'&&k!=='%'&&k!=='^2'&&k!=='^')CALC.e='';CALC.fresh=false;CALC.e+=k}
+ calcOut()}
+$('cKeys').onclick=e=>{const b=e.target.closest('button');if(b)calcKey(b.dataset.k)};$('cSci').onclick=()=>{CALC.sci=!CALC.sci;try{localStorage.setItem('calc-sci',CALC.sci?'1':'0')}catch{}drawCalc()};
+
+$('cClose').onclick=()=>{if(window.CalcBridge)CalcBridge.close();else history.back()};drawCalc();calcOut();
+</script>

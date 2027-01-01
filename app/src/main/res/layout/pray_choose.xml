@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:minHeight="44dp" android:background="#EEF3FA">
+    <TextView android:id="@+id/pc_name"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:paddingStart="8dp" android:textSize="15sp" android:textStyle="bold" android:singleLine="true" />
+    <ImageView android:id="@+id/pc_m"
+        android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp"
+        android:src="@drawable/ic_check2" android:contentDescription="মসজিদে জামাত" />
+    <ImageView android:id="@+id/pc_g"
+        android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp"
+        android:src="@drawable/ic_check" android:contentDescription="কয়েকজনে জামাত" />
+    <ImageView android:id="@+id/pc_s"
+        android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp"
+        android:src="@drawable/ic_tick_r" android:contentDescription="একাকি" />
+    <ImageView android:id="@+id/pc_q"
+        android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp"
+        android:src="@drawable/ic_cross_g" android:contentDescription="কাজা পড়া হয়েছে" />
+    <ImageView android:id="@+id/pc_x"
+        android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp"
+        android:src="@drawable/ic_cross_r" android:contentDescription="পড়া হয়নি" />
+</LinearLayout>

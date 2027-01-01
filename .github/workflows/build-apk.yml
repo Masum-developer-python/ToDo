@@ -1,13 +1,13 @@
 name: Build APK
 on:
   push:
-    branches: [main, master]
+    branches: [Salat-and-todo]
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: build-apk
+  group: build-apk-salat-and-todo
   cancel-in-progress: true
 jobs:
   build:
@@ -45,14 +45,5 @@ jobs:
         with:
           name: apks
           path: |
-            ${{ env.PROJECT_DIR }}/planner.apk
-            ${{ env.PROJECT_DIR }}/prayer.apk
-      - name: Publish release (both APKs)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: Build ${{ github.run_number }}
-          make_latest: true
-          files: |
             ${{ env.PROJECT_DIR }}/planner.apk
             ${{ env.PROJECT_DIR }}/prayer.apk
