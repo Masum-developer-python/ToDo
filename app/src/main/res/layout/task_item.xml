@@ -2,45 +2,28 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:minHeight="54dp" android:paddingTop="2dp" android:paddingBottom="2dp">
-
-    <!-- বাঁ ৬০%: নাম ও সময় -->
+    android:minHeight="76dp" android:paddingStart="8dp" android:paddingEnd="6dp" android:paddingTop="3dp" android:paddingBottom="3dp">
+    <TextView android:id="@+id/item_arrow"
+        android:layout_width="26dp" android:layout_height="56dp" android:gravity="center"
+        android:textSize="20sp" android:textColor="#24396C" android:visibility="gone"
+        android:contentDescription="ভেতরের ছোট কাজ দেখান বা লুকান" />
+    <ImageView android:id="@+id/item_mark"
+        android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="10dp"
+        android:scaleType="fitCenter" android:contentDescription="কাজের ধরন" />
     <LinearLayout
-        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="6"
-        android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/item_indent"
-            android:layout_width="14dp" android:layout_height="wrap_content" android:visibility="gone" />
-        <TextView android:id="@+id/item_arrow"
-            android:layout_width="24dp" android:layout_height="46dp" android:gravity="center"
-            android:textSize="17sp" android:textColor="#24396C" android:visibility="gone"
-            android:contentDescription="ভেতরের ছোট কাজ দেখান বা লুকান" />
-        <TextView android:id="@+id/item_dot"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="●" android:textSize="15sp" />
-        <LinearLayout
-            android:id="@+id/item_text"
-            android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:orientation="vertical"
-            android:layout_marginStart="4dp">
-            <TextView android:id="@+id/item_time"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#556677" android:textSize="11.5sp" android:textStyle="bold"
-                android:singleLine="true" />
-            <TextView android:id="@+id/item_title"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#172444" android:textSize="15.5sp"
-                android:singleLine="true" android:ellipsize="end" />
-        </LinearLayout>
+        android:id="@+id/item_text"
+        android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical" android:paddingTop="8dp" android:paddingBottom="8dp">
+        <TextView android:id="@+id/item_title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#172444" android:textSize="21sp" android:textStyle="bold"
+            android:singleLine="true" android:ellipsize="end" />
+        <TextView android:id="@+id/item_time"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#556677" android:textSize="15sp" android:textStyle="bold"
+            android:singleLine="true" />
     </LinearLayout>
-
-    <!-- ডান ৪০%: বাম থেকে পরপর ৫টি স্থির ঘর -->
-    <LinearLayout
-        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="4"
-        android:orientation="horizontal" android:gravity="center_vertical">
-        <ImageView android:id="@+id/s1" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:padding="4dp" android:visibility="invisible" />
-        <ImageView android:id="@+id/s2" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:padding="4dp" android:visibility="invisible" />
-        <ImageView android:id="@+id/s3" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:padding="4dp" android:visibility="invisible" />
-        <ImageView android:id="@+id/s4" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:padding="4dp" android:visibility="invisible" />
-        <ImageView android:id="@+id/s5" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:padding="4dp" android:visibility="invisible" />
-    </LinearLayout>
+    <ImageView android:id="@+id/s1" android:layout_width="56dp" android:layout_height="56dp" android:layout_marginStart="4dp" android:padding="14dp" android:scaleType="fitCenter" android:visibility="gone" />
+    <ImageView android:id="@+id/s2" android:layout_width="56dp" android:layout_height="56dp" android:layout_marginStart="4dp" android:padding="14dp" android:scaleType="fitCenter" android:visibility="gone" />
+    <ImageView android:id="@+id/s3" android:layout_width="56dp" android:layout_height="56dp" android:layout_marginStart="4dp" android:padding="14dp" android:scaleType="fitCenter" android:visibility="gone" />
 </LinearLayout>

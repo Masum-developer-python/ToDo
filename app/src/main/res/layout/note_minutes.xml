@@ -2,17 +2,17 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:minHeight="40dp" android:background="#E6F2F0">
+    android:minHeight="64dp" android:background="#E6F2F0">
     <TextView android:id="@+id/nm_name"
         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="6"
-        android:paddingStart="6dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#00796B" android:singleLine="true" />
+        android:paddingStart="6dp" android:textSize="17sp" android:textStyle="bold" android:textColor="#00796B" android:singleLine="true" />
     <LinearLayout
         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="4"
         android:orientation="horizontal">
-        <TextView android:id="@+id/nm_5" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:text="৫" android:textSize="13sp" android:textStyle="bold" android:textColor="#00796B" />
-        <TextView android:id="@+id/nm_10" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:text="১০" android:textSize="13sp" android:textStyle="bold" android:textColor="#00796B" />
-        <TextView android:id="@+id/nm_15" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:text="১৫" android:textSize="13sp" android:textStyle="bold" android:textColor="#00796B" />
-        <TextView android:id="@+id/nm_30" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:text="৩০" android:textSize="13sp" android:textStyle="bold" android:textColor="#00796B" />
-        <TextView android:id="@+id/nm_x" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:text="✕" android:textSize="14sp" android:textColor="#8B0000" />
+        <TextView android:id="@+id/nm_5" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:text="৫" android:textSize="19sp" android:textStyle="bold" android:textColor="#00796B" />
+        <TextView android:id="@+id/nm_10" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:text="১০" android:textSize="19sp" android:textStyle="bold" android:textColor="#00796B" />
+        <TextView android:id="@+id/nm_15" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:text="১৫" android:textSize="19sp" android:textStyle="bold" android:textColor="#00796B" />
+        <TextView android:id="@+id/nm_30" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:text="৩০" android:textSize="19sp" android:textStyle="bold" android:textColor="#00796B" />
+        <TextView android:id="@+id/nm_x" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:text="✕" android:textSize="20sp" android:textColor="#8B0000" />
     </LinearLayout>
 </LinearLayout>

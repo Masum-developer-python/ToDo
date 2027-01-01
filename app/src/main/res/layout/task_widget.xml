@@ -65,71 +65,50 @@
     </LinearLayout>
 
     <ImageView android:id="@+id/tw_img"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.17"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:scaleType="fitCenter" android:contentDescription="@string/widget_desc" />
 
     <LinearLayout
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:minHeight="104dp"
-        android:orientation="horizontal" android:layout_marginTop="2dp">
-        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.4">
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.6"
+        android:minHeight="150dp" android:orientation="vertical" android:layout_marginTop="2dp">
+        <TextView android:id="@+id/tw_up"
+            android:layout_width="match_parent" android:layout_height="34dp"
+            android:gravity="center" android:background="#E8EEF8"
+            android:text="▲  উপরে" android:textSize="15sp" android:textStyle="bold" android:textColor="#24396C"
+            android:contentDescription="উপরে" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
             <ListView android:id="@+id/task_list"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:divider="#E3E9F3" android:dividerHeight="1dp" />
             <TextView android:id="@+id/task_empty"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:gravity="center" android:text="আজকের সব কাজ শেষ বা কোনো কাজ নেই"
-                android:textColor="#667788" android:textSize="13sp" />
+                android:textColor="#667788" android:textSize="15sp" />
         </FrameLayout>
-        <LinearLayout
+        <TextView android:id="@+id/tw_down"
+            android:layout_width="match_parent" android:layout_height="34dp"
+            android:gravity="center" android:background="#E8EEF8"
+            android:text="▼  নিচে" android:textSize="15sp" android:textStyle="bold" android:textColor="#24396C"
+            android:contentDescription="নিচে" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="80dp"
+        android:orientation="horizontal" android:layout_marginTop="4dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/tw_cost"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.7"
+            android:layout_margin="2dp" android:gravity="center" android:padding="4dp"
+            android:background="@drawable/bar_cost" android:textColor="#FFFFFF"
+            android:contentDescription="আয়, খরচ বা ঋণ" />
+        <TextView android:id="@+id/tw_add"
             android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_marginStart="3dp"
-            android:orientation="vertical" android:gravity="center">
-            <LinearLayout
-                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="34dp"
-                android:orientation="horizontal" android:gravity="center">
-                <TextView android:id="@+id/tw_up"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="▲" android:textSize="18sp" android:textColor="#24396C"
-                    android:contentDescription="উপরে" />
-                <TextView android:id="@+id/tw_note"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="📝" android:textSize="20sp"
-                    android:contentDescription="ছোট নোট যোগ করুন" />
-                <TextView android:id="@+id/tw_calc"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="🧮" android:textSize="20sp"
-                    android:contentDescription="ক্যালকুলেটর" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="34dp"
-                android:orientation="horizontal" android:gravity="center">
-                <TextView android:id="@+id/tw_add"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:layout_margin="2dp"
-                    android:gravity="center" android:background="@drawable/add_bg" android:text="＋"
-                    android:textSize="20sp" android:textColor="#FFFFFF" android:contentDescription="কাজ যোগ করুন" />
-                <TextView android:id="@+id/tw_cost"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="💰" android:textSize="20sp"
-                    android:contentDescription="আয়, খরচ বা ঋণ যোগ করুন" />
-                <TextView android:id="@+id/tw_net"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:textSize="9sp" android:textStyle="bold" android:singleLine="true"
-                    android:textColor="#000000" android:contentDescription="হাতে আছে" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="34dp"
-                android:orientation="horizontal" android:gravity="center">
-                <TextView android:id="@+id/tw_down"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                    android:gravity="center" android:text="▼" android:textSize="18sp" android:textColor="#24396C"
-                    android:contentDescription="নিচে" />
-                <TextView android:id="@+id/tw_fin"
-                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2"
-                    android:gravity="center" android:textSize="8sp" android:singleLine="true"
-                    android:contentDescription="এই মাসে কত এলো ও কত গেল" />
-            </LinearLayout>
-        </LinearLayout>
+            android:layout_margin="2dp" android:gravity="center" android:padding="4dp"
+            android:background="@drawable/bar_add" android:textColor="#FFFFFF"
+            android:contentDescription="কাজ যোগ করুন" />
+        <TextView android:id="@+id/tw_calc"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.15"
+            android:layout_margin="2dp" android:gravity="center" android:padding="4dp"
+            android:background="@drawable/bar_calc" android:textColor="#FFFFFF"
+            android:contentDescription="ক্যালকুলেটর" />
     </LinearLayout>
 </LinearLayout>

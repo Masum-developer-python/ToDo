@@ -355,6 +355,18 @@ object Planner {
         return Triple(inc, out, hand)
     }
 
+    /** ওই তারিখে হাত থেকে গেল (খরচ + ঋণ দিলাম + ঋণ পরিশোধ) */
+    fun outOn(ctx: Context, date: String): Double {
+        val ea = dbObj(ctx)?.optJSONArray("expenses") ?: return 0.0
+        var out = 0.0
+        for (i in 0 until ea.length()) {
+            val x = ea.optJSONObject(i) ?: continue
+            val isIn = when (x.optString("type")) { "in", "lb", "rg" -> true; else -> false }
+            if (!isIn && x.optString("day") == date) out += x.optDouble("amount", 0.0)
+        }
+        return out
+    }
+
     /** ঘড়ি-বাটনে বাছা মিনিট যোগ; মোট পূর্ণ হলে একবার সম্পন্ন */
     fun noteAddMinutes(ctx: Context, id: String, pa: String, m: Int) {
         val inst = notes(ctx, WidgetRenderer.snap(ctx).iso).firstOrNull { it.id == id && it.a == pa } ?: return

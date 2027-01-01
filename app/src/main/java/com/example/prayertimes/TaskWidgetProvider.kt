@@ -60,22 +60,15 @@ class TaskWidgetProvider : AppWidgetProvider() {
                         WidgetRenderer.clip(nt.job.short.ifEmpty { nt.job.title }) else ""))
             val o = mgr.getAppWidgetOptions(id)
             val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).let { if (it <= 0) 330 else it }
-            val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).let { if (it <= 0) 230 else it }
-            // বড় করলে ঘড়ি ও নিচের কাজের তালিকা বড় হয়; গ্রাফ সর্বোচ্চ ~৫৪% জায়গা নেয়
-            val f = Math.max(1.0, Math.min(1.4, Math.min(hDp / 230.0, wDp / 330.0)))
+            val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).let { if (it <= 0) 300 else it }
+            // বড় করলে ঘড়ি বড় হয়; নিচের স্থির সারি ~৮০dp ও ▲▼ সারি ~৬৮dp বাদে বাকিটা গ্রাফ : তালিকা = ১ : ১.৬
+            val f = Math.max(1.0, Math.min(1.3, Math.min(hDp / 300.0, wDp / 330.0)))
             val sp = android.util.TypedValue.COMPLEX_UNIT_SP
-            val fc = Math.min(f, 1.3)
-            v.setTextViewTextSize(R.id.tw_clock, sp, (64.0 * fc).toFloat())
-            v.setTextViewTextSize(R.id.tw_sec, sp, (30.0 * fc).toFloat())
+            v.setTextViewTextSize(R.id.tw_clock, sp, (64.0 * f).toFloat())
+            v.setTextViewTextSize(R.id.tw_sec, sp, (30.0 * f).toFloat())
             v.setTextViewTextSize(R.id.tw_day, sp, (14.0 * f).toFloat())
-            // ডান কোণার বোতাম: আইকন চওড়া-উচ্চতার ছোট অনুপাত (f) ধরে বড়; বাড়তি উচ্চতা সারিগুলোর মাঝের ফাঁকা হয়ে ছড়ায়
-            for (b in intArrayOf(R.id.tw_up, R.id.tw_down)) v.setTextViewTextSize(b, sp, (18.0 * f).toFloat())
-            for (b in intArrayOf(R.id.tw_note, R.id.tw_calc, R.id.tw_cost, R.id.tw_add)) v.setTextViewTextSize(b, sp, (20.0 * f).toFloat())
-            v.setTextViewTextSize(R.id.tw_net, sp, (9.0 * f).toFloat())
-            v.setTextViewTextSize(R.id.tw_fin, sp, (8.0 * f).toFloat())
-            val avail = hDp - 12.0 - (14.0 + 64.0 * fc)
-            val listH = Math.max(150.0, avail * 0.56)
-            val graphH = avail - listH
+            val avail = hDp - 12.0 - (14.0 + 64.0 * f) - 80.0 - 68.0
+            val graphH = Math.max(60.0, avail * 0.385)
             val ratio = (graphH / (wDp - 12.0)).coerceIn(0.2, 0.9)
             v.setImageViewBitmap(R.id.tw_img, WidgetRenderer.render(ctx, 420, ratio))
 
@@ -106,25 +99,32 @@ class TaskWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.tw_up, scrollPi(ctx, 6000 + id * 2, -2))
             v.setOnClickPendingIntent(R.id.tw_down, scrollPi(ctx, 6001 + id * 2, 2))
 
-            val (inc, out, hand) = Planner.fin(ctx, s.iso)
-            val sb = android.text.SpannableStringBuilder()
-            fun part(txt: String, col: Int) {
+            // নিচের স্থির সারি: খরচ (আজ ও এ মাসের সারাংশসহ) · কাজ যোগ · ক্যালকুলেটর
+            fun put(sb: android.text.SpannableStringBuilder, txt: String, dip: Int, bold: Boolean) {
                 val st = sb.length
                 sb.append(txt)
-                sb.setSpan(android.text.style.ForegroundColorSpan(col), st, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.setSpan(android.text.style.AbsoluteSizeSpan(dip, true), st, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (bold) sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), st, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            part("↓" + WidgetRenderer.money(inc), android.graphics.Color.parseColor("#1B8A3A"))
-            part(" ", 0)
-            part("↑" + WidgetRenderer.money(out), android.graphics.Color.parseColor("#D32F2F"))
-            v.setTextViewText(R.id.tw_fin, sb)
-            v.setTextViewText(R.id.tw_net, "= " + WidgetRenderer.money(hand))
+            val (_, outM, _) = Planner.fin(ctx, s.iso)
+            val outD = Planner.outOn(ctx, s.iso)
+            val cost = android.text.SpannableStringBuilder()
+            put(cost, "💰 খরচ\n", 17, true)
+            put(cost, "আজ " + WidgetRenderer.money(outD) + "\n", 15, true)
+            put(cost, "এ মাসে " + WidgetRenderer.money(outM), 13, false)
+            v.setTextViewText(R.id.tw_cost, cost)
+            val addT = android.text.SpannableStringBuilder()
+            put(addT, "＋\n", 30, true)
+            put(addT, "কাজ যোগ", 15, true)
+            v.setTextViewText(R.id.tw_add, addT)
+            val calcT = android.text.SpannableStringBuilder()
+            put(calcT, "🧮\n", 26, false)
+            put(calcT, "ক্যালকুলেটর", 13, true)
+            v.setTextViewText(R.id.tw_calc, calcT)
             fun quick(code: Int, q: String) = PendingIntent.getActivity(ctx, code,
                 Intent(ctx, MainActivity::class.java).putExtra("mode", "day").putExtra("quick", q)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), flags)
-            v.setOnClickPendingIntent(R.id.tw_note, quick(2100 + id * 2, "note"))
             v.setOnClickPendingIntent(R.id.tw_cost, quick(2101 + id * 2, "cost"))
-            v.setOnClickPendingIntent(R.id.tw_fin, quick(2101 + id * 2, "cost"))
-            v.setOnClickPendingIntent(R.id.tw_net, quick(2101 + id * 2, "cost"))
             // ক্যালকুলেটর: হোম-স্ক্রিনের ওপর ভাসমান ছোট ডায়ালগ (পুরো অ্যাপ না খুলেই)
             v.setOnClickPendingIntent(R.id.tw_calc, PendingIntent.getActivity(ctx, 2200 + id,
                 Intent(ctx, CalcActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
