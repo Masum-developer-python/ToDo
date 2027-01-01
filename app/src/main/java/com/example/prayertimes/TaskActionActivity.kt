@@ -42,6 +42,10 @@ class TaskActionActivity : Activity() {
                 Intent(this, MainActivity::class.java)
                     .putExtra("mode", "day").putExtra("lesson", id).addFlags(flags)
             )
+            op == "note_doc" && id.isNotEmpty() -> startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra("mode", "day").putExtra("notedoc", id).addFlags(flags)
+            )
             op == "toggle" && id.isNotEmpty() && date.isNotEmpty() -> {
                 Prefs.setExp(this, "$id@$date", if (intent.getStringExtra("v") == "1") 1 else 0)
                 PrayerWidgetProvider.refreshAll(this)

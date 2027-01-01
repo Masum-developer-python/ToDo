@@ -110,7 +110,8 @@ class MainActivity : Activity() {
         val pray = i.getStringExtra("pray")?.let { "&pray=" + Uri.encode(it) } ?: ""
         val quick = i.getStringExtra("quick")?.let { "&quick=" + Uri.encode(it) } ?: ""
         val lesson = i.getStringExtra("lesson")?.let { "&lesson=" + Uri.encode(it) } ?: ""
-        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick$lesson" + (if (BuildConfig.PRAYER_ONLY) "&po=1" else ""))
+        val notedoc = i.getStringExtra("notedoc")?.let { "&notedoc=" + Uri.encode(it) } ?: ""
+        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick$lesson$notedoc" + (if (BuildConfig.PRAYER_ONLY) "&po=1" else ""))
     }
 
     @Deprecated("Deprecated in Java")

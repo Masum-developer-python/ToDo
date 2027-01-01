@@ -227,7 +227,8 @@ object Planner {
     // ---------- নৈমিত্তিক কাজ (ফিক্সড সময় নেই), শেষের চিহ্ন, আয়-খরচ ----------
     class NoteInst(
         val id: String, val text: String, val mins: Int, val times: Int,
-        val period: String, val a: String, val done: Int, val part: Int
+        val period: String, val a: String, val done: Int, val part: Int,
+        val hasDocs: Boolean = false
     )
     class Mark(val atMs: Long, val text: String)
 
@@ -294,7 +295,9 @@ object Planner {
             }
             val times = Math.max(1, n.optInt("times", 1))
             if (done >= times) continue
-            out.add(NoteInst(id, n.optString("text"), n.optInt("mins", 10), times, period, a, done, part))
+            val dj = n.optJSONArray("docs")
+            val hasDocs = (dj != null && dj.length() > 0) || n.optString("memo").isNotEmpty()
+            out.add(NoteInst(id, n.optString("text"), n.optInt("mins", 10), times, period, a, done, part, hasDocs))
         }
         return out
     }

@@ -101,8 +101,10 @@ class TaskListService : RemoteViewsService() {
                 rv.setTextViewText(R.id.item_time, WidgetRenderer.bn("${nt.part}/${nt.mins} মি · ${nt.done}/${nt.times} বার"))
                 val q = act("quick", v = "note")
                 rv.setOnClickFillInIntent(R.id.item_text, q)
-                btn(rv, R.id.s1, R.drawable.w_clock, R.drawable.btn_clock, "কত মিনিট করলেন", act("note_open", nt.id, nt.a))
-                rv.setViewVisibility(R.id.s2, View.GONE)
+                // ডকুমেন্ট/নোট যোগ করা থাকলে ডকুমেন্টের বোতাম (অ্যাপের 📄/🗒-এর মতো)
+                if (nt.hasDocs) btn(rv, R.id.s1, R.drawable.w_doc, R.drawable.btn_doc, "ডকুমেন্ট ও নোট খুলুন", act("note_doc", nt.id))
+                else rv.setViewVisibility(R.id.s1, View.GONE)
+                btn(rv, R.id.s2, R.drawable.w_clock, R.drawable.btn_clock, "কত মিনিট করলেন", act("note_open", nt.id, nt.a))
                 btn(rv, R.id.s3, R.drawable.w_check, R.drawable.btn_ok, "একবার শেষ", act("note_done", nt.id, nt.a))
                 return rv
             }
