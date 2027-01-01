@@ -98,7 +98,7 @@ class TaskListService : RemoteViewsService() {
                 mark(rv, R.drawable.mk_rhombus, Color.parseColor("#00796b"))
                 rv.setTextViewText(R.id.item_title, nt.text)
                 // শুধু: কত মিনিটের মধ্যে কত মিনিট, কতবারের মধ্যে কতবার
-                rv.setTextViewText(R.id.item_time, WidgetRenderer.bn("${nt.part}/${nt.mins} মি · ${nt.done}/${nt.times} বার"))
+                rv.setTextViewText(R.id.item_time, WidgetRenderer.bn("${nt.part}/${nt.mins} মি · ${nt.done}/${nt.times} বার" + (if (nt.pageGoal > 0) " · ${nt.pages}/${nt.pageGoal} পৃ" else "")))
                 val q = act("quick", v = "note")
                 rv.setOnClickFillInIntent(R.id.item_text, q)
                 // ডকুমেন্ট/নোট যোগ করা থাকলে ডকুমেন্টের বোতাম (অ্যাপের 📄/🗒-এর মতো)

@@ -228,7 +228,7 @@ object Planner {
     class NoteInst(
         val id: String, val text: String, val mins: Int, val times: Int,
         val period: String, val a: String, val done: Int, val part: Int,
-        val hasDocs: Boolean = false
+        val hasDocs: Boolean = false, val pageGoal: Int = 0, val pages: Int = 0
     )
     class Mark(val atMs: Long, val text: String)
 
@@ -288,16 +288,21 @@ object Planner {
                 n.optInt("every", 7), n.optBoolean("repeat", false), date) ?: continue
             var done = 0
             var part = 0
+            var pg = 0
             for (k in 0 until la.length()) {
                 val x = la.optJSONObject(k) ?: continue
                 if (x.optString("n") != id || x.optString("p") != a) continue
-                if (x.optString("t") == "done") { done++; part = 0 } else part += x.optInt("m", 0)
+                when (x.optString("t")) {
+                    "done" -> { done++; part = 0 }
+                    "pg" -> pg += x.optInt("m", 0)
+                    else -> part += x.optInt("m", 0)
+                }
             }
             val times = Math.max(1, n.optInt("times", 1))
             if (done >= times) continue
             val dj = n.optJSONArray("docs")
             val hasDocs = (dj != null && dj.length() > 0) || n.optString("memo").isNotEmpty()
-            out.add(NoteInst(id, n.optString("text"), n.optInt("mins", 10), times, period, a, done, part, hasDocs))
+            out.add(NoteInst(id, n.optString("text"), n.optInt("mins", 10), times, period, a, done, part, hasDocs, n.optInt("pages", 0) * times, pg))
         }
         return out
     }
