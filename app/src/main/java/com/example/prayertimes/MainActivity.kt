@@ -111,12 +111,16 @@ class MainActivity : Activity() {
         val quick = i.getStringExtra("quick")?.let { "&quick=" + Uri.encode(it) } ?: ""
         val lesson = i.getStringExtra("lesson")?.let { "&lesson=" + Uri.encode(it) } ?: ""
         val notedoc = i.getStringExtra("notedoc")?.let { "&notedoc=" + Uri.encode(it) } ?: ""
-        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick$lesson$notedoc" + (if (BuildConfig.PRAYER_ONLY) "&po=1" else ""))
+        val resume = if (i.getBooleanExtra("resume", false)) "&resume=1" else ""
+        web.loadUrl("file:///android_asset/index.html?app=1&mode=$mode$add$edit$date$pray$quick$lesson$notedoc$resume" + (if (BuildConfig.PRAYER_ONLY) "&po=1" else ""))
     }
 
+    /** ব্যাক: আগে পাতার ভেতরের কাজ (খোলা ডকুমেন্ট ছোট করা, ডায়ালগ বন্ধ); কিছু না থাকলে অ্যাপ থেকে বেরোনো */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        web.evaluateJavascript("(function(){try{return window.appBack?window.appBack():false}catch(e){return false}})()") { r ->
+            if (r != "true") super.onBackPressed()
+        }
     }
 
     override fun onDestroy() {
@@ -195,6 +199,15 @@ class MainActivity : Activity() {
         /** রোজ কখন আপডেট খোঁজা হবে ("HH:MM") */
         @JavascriptInterface
         fun updTime(): String = Prefs.updTime(ctx)
+
+        /** অ্যাপে রানিং ডকুমেন্ট থাকলে তার নাম (না থাকলে খালি): উইজেটে ডকুমেন্ট-বোতাম দেখায় */
+        @JavascriptInterface
+        fun docState(t: String) {
+            if (Prefs.docRun(ctx) != t) {
+                Prefs.setDocRun(ctx, t)
+                PrayerWidgetProvider.refreshAll(ctx)
+            }
+        }
 
         /** কতক্ষণ পর পর (মিনিট; ০ = বন্ধ) */
         @JavascriptInterface

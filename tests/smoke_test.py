@@ -14,7 +14,7 @@ async def main():
             pg = await b.new_page(viewport={'width': 360, 'height': 740}); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
             await pg.add_init_script(MOCK); await pg.goto(PAGE + q); await pg.wait_for_timeout(600)
-            n = await pg.evaluate("document.querySelectorAll('#bnav button').length")
+            n = await pg.evaluate("document.querySelectorAll('#bnav [data-p]').length")
             if n != want: fails.append(f'{q} বোতাম {n}')
             if await pg.evaluate(IDX) != graph: fails.append(q + ' গ্রাফ ডিফল্ট নয়')
             for i in range(n):

@@ -121,6 +121,17 @@ class TaskWidgetProvider : AppWidgetProvider() {
             put(calcT, "🧮\n", 26, false)
             put(calcT, "ক্যালকুলেটর", 13, true)
             v.setTextViewText(R.id.tw_calc, calcT)
+            // রানিং/থেমে থাকা ডকুমেন্ট: থাকলে বোতাম; চাপলে অ্যাপ খুলে ঠিক আগের জায়গা থেকে
+            if (Prefs.docRun(ctx).isNotEmpty()) {
+                v.setViewVisibility(R.id.tw_doc, android.view.View.VISIBLE)
+                val docT = android.text.SpannableStringBuilder()
+                put(docT, "📄⏸\n", 22, true)
+                put(docT, "ডকুমেন্ট", 13, true)
+                v.setTextViewText(R.id.tw_doc, docT)
+                v.setOnClickPendingIntent(R.id.tw_doc, PendingIntent.getActivity(ctx, 2300 + id,
+                    Intent(ctx, MainActivity::class.java).putExtra("mode", "day").putExtra("resume", true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), flags))
+            } else v.setViewVisibility(R.id.tw_doc, android.view.View.GONE)
             fun quick(code: Int, q: String) = PendingIntent.getActivity(ctx, code,
                 Intent(ctx, MainActivity::class.java).putExtra("mode", "day").putExtra("quick", q)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), flags)

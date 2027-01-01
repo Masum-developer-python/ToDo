@@ -143,6 +143,9 @@ object Prefs {
     fun setUpdErr(c: Context, v: String) { sp(c).edit().putString("updErr", v).apply() }
     fun updRetry(c: Context): Int = sp(c).getInt("updRetry", 0)
     fun setUpdRetry(c: Context, v: Int) { sp(c).edit().putInt("updRetry", v).apply() }
+    /** চলমান/থেমে থাকা ডকুমেন্টের নাম (খালি = নেই) — উইজেটের নিচের সারিতে বোতাম দেখাতে */
+    fun docRun(c: Context): String = sp(c).getString("docRun", "") ?: ""
+    fun setDocRun(c: Context, v: String) { sp(c).edit().putString("docRun", v).apply() }
     fun updLast(c: Context): Long = sp(c).getLong("updLast", 0L)
     fun setUpdLast(c: Context, t: Long) { sp(c).edit().putLong("updLast", t).apply() }
     fun updNotified(c: Context): String = sp(c).getString("updNotified", "") ?: ""
