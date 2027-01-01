@@ -49,16 +49,20 @@
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:gravity="center_vertical">
                 <TextView android:id="@+id/tw_back"
-                    android:layout_width="30dp" android:layout_height="26dp" android:gravity="center"
-                    android:text="‹" android:textSize="22sp" android:textColor="#24396C" android:textStyle="bold"
+                    android:layout_width="40dp" android:layout_height="42dp" android:gravity="center"
+                    android:layout_marginStart="1dp" android:layout_marginEnd="1dp"
+                    android:background="@drawable/nav_btn" android:includeFontPadding="false"
+                    android:text="‹" android:textSize="32sp" android:textColor="#24396C" android:textStyle="bold"
                     android:contentDescription="আগের সময়" />
                 <TextView android:id="@+id/tw_reset"
-                    android:layout_width="wrap_content" android:layout_height="26dp" android:gravity="center"
-                    android:text="এখন" android:textSize="11sp" android:textColor="#8B0000" android:textStyle="bold"
+                    android:layout_width="wrap_content" android:layout_height="42dp" android:gravity="center"
+                    android:text="এখন" android:textSize="12sp" android:textColor="#8B0000" android:textStyle="bold"
                     android:paddingStart="3dp" android:paddingEnd="3dp" />
                 <TextView android:id="@+id/tw_fwd"
-                    android:layout_width="30dp" android:layout_height="26dp" android:gravity="center"
-                    android:text="›" android:textSize="22sp" android:textColor="#24396C" android:textStyle="bold"
+                    android:layout_width="40dp" android:layout_height="42dp" android:gravity="center"
+                    android:layout_marginStart="1dp" android:layout_marginEnd="1dp"
+                    android:background="@drawable/nav_btn" android:includeFontPadding="false"
+                    android:text="›" android:textSize="32sp" android:textColor="#24396C" android:textStyle="bold"
                     android:contentDescription="পরের সময়" />
             </LinearLayout>
         </LinearLayout>
@@ -93,25 +97,25 @@
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="match_parent" android:layout_height="80dp"
+        android:layout_width="match_parent" android:layout_height="92dp"
         android:orientation="horizontal" android:layout_marginTop="4dp" android:gravity="center_vertical">
         <TextView android:id="@+id/tw_cost"
-            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.7"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.45"
             android:layout_margin="2dp" android:gravity="center" android:padding="4dp"
             android:background="@drawable/bar_cost" android:textColor="#FFFFFF"
             android:contentDescription="আয়, খরচ বা ঋণ" />
         <TextView android:id="@+id/tw_add"
-            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.1"
             android:layout_margin="2dp" android:gravity="center" android:padding="4dp"
             android:background="@drawable/bar_add" android:textColor="#FFFFFF"
             android:contentDescription="কাজ যোগ করুন" />
         <TextView android:id="@+id/tw_doc"
-            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.3"
             android:layout_margin="2dp" android:gravity="center" android:padding="4dp"
             android:background="@drawable/bar_doc" android:textColor="#FFFFFF" android:visibility="gone"
             android:contentDescription="চলমান ডকুমেন্ট (থামানো) — চাপলে আবার খুলবে" />
         <TextView android:id="@+id/tw_calc"
-            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.15"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.35"
             android:layout_margin="2dp" android:gravity="center" android:padding="4dp"
             android:background="@drawable/bar_calc" android:textColor="#FFFFFF"
             android:contentDescription="ক্যালকুলেটর" />

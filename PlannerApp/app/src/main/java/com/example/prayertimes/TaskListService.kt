@@ -14,6 +14,7 @@ import android.widget.RemoteViewsService
  * - নিয়মিত কাজ: ডানে [📄 ক্লাস কার্ড, থাকলে] [✗ বাদ/অনুপস্থিত/অফ] [✓ শেষ/উপস্থিত/হয়েছে]; নামে চাপলে সম্পাদনা
  * - নৈমিত্তিক: "০/১০ মি · ০/২ বার"; ডানে [⏱ মিনিট বাছাই] [✓ একবার শেষ]; নামে চাপলে ফর্ম
  * - মূল কাজে নামের আগে ▾/▸: ভেতরের ছোট কাজ দেখান/লুকান
+ * - আজকের বাকি কাজ ৫টির কম হলে (বা না থাকলে) সামনের দিনের সাধারণ কাজ "আগামীকাল · সময়" লেবেলে যোগ হয়; নামাজ শুধু আজকের
  */
 class TaskListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
@@ -72,6 +73,11 @@ class TaskListService : RemoteViewsService() {
             }
             return (lidx?.optInt(job, 0) ?: 0) > 0
         }
+
+        /** সামনের দিনের লেবেল: আগামীকাল, নয়তো "বার + তারিখ" */
+        private fun dayLabel(d: String): String =
+            if (d == Planner.shiftDate(today, 1)) "আগামীকাল"
+            else WidgetRenderer.weekday(d) + " " + WidgetRenderer.bn(d.substring(8, 10).toInt().toString())
 
         private fun taskRow(): RemoteViews = RemoteViews(ctx.packageName, R.layout.task_item).apply {
             setViewVisibility(R.id.item_arrow, View.GONE)
@@ -132,7 +138,7 @@ class TaskListService : RemoteViewsService() {
             val isParent = it.job.parent
             val isSub = r.parentTitle.isNotEmpty()
             mark(rv, R.drawable.mk_circle, it.job.color)
-            rv.setTextViewText(R.id.item_time, WidgetRenderer.bn(time))
+            rv.setTextViewText(R.id.item_time, WidgetRenderer.bn(time).let { t -> if (r.day.isEmpty()) t else dayLabel(r.day) + " · " + t })
             // তালিকায় সংক্ষিপ্ত নামই (না থাকলে শিরোনাম) + দিনের ট্যাগ
             val tg = it.job.tags[it.date]
             val nm = it.job.short.ifEmpty { it.job.title } + (if (tg.isNullOrEmpty()) "" else " · $tg")
@@ -149,7 +155,7 @@ class TaskListService : RemoteViewsService() {
                 val hot = nowH >= it.startH - 5.0 / 60.0 && nowH <= endH
                 btn(rv, R.id.s1, R.drawable.w_doc, if (hot) R.drawable.btn_doc_hot else R.drawable.btn_doc, "ক্লাস কার্ড ও রেফারেন্স", act("lesson", it.job.id))
             } else rv.setViewVisibility(R.id.s1, View.GONE)
-            val canMark = !isSub || r.parentDone
+            val canMark = (!isSub || r.parentDone) && r.day.isEmpty() // সামনের দিনের কাজে শেষ/বাদ বোতাম নেই (শুধু দেখা ও সম্পাদনা)
             if (canMark) {
                 btn(rv, R.id.s2, R.drawable.w_cross, R.drawable.btn_no, if (isParent) "অনুপস্থিত" else if (isSub) "অফ গেছে" else "বাদ", act("skip", it.sid, it.date))
                 btn(rv, R.id.s3, R.drawable.w_check, R.drawable.btn_ok, if (isParent) "উপস্থিত" else if (isSub) "হয়েছে" else "শেষ", act("done", it.sid, it.date))

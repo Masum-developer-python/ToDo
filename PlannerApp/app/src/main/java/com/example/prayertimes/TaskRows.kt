@@ -4,10 +4,15 @@ import android.content.Context
 
 /** উইজেটের তালিকার সারিগুলো (নৈমিত্তিক কাজ, সময়ের কাজ, নামাজ); একত্রিত উইজেট ও স্ক্রল বোতাম একই হিসাব ব্যবহার করে */
 object TaskRows {
+    /** তালিকায় কমপক্ষে এত কাজ (নামাজ বাদে) দেখাবে */
+    const val MIN_TASKS = 5
+    private const val LOOKAHEAD_DAYS = 14
+
     class Row(
         val task: Planner.Item?, val pray: Planner.Pray?, val t: Double,
         val parentTitle: String = "", val note: Planner.NoteInst? = null,
-        val expanded: Boolean = false, val parentDone: Boolean = false, val hasVisibleChildren: Boolean = false
+        val expanded: Boolean = false, val parentDone: Boolean = false, val hasVisibleChildren: Boolean = false,
+        val day: String = "" // খালি = আজ; নইলে পরবর্তী দিনের তারিখ (আজকের কাজ কম পড়লে সামনের দিনের সাধারণ কাজ)
     )
 
     fun build(ctx: Context): List<Row> {
@@ -55,6 +60,23 @@ object TaskRows {
         }
         // নৈমিত্তিক কাজ (সময় নেই) সবসময় সবার ওপরে
         val nl = Planner.notes(ctx, s.iso).map { Row(null, null, -100.0, "", it) }
-        return nl + (tl + pl).sortedBy { it.t }
+        // কমপক্ষে ৫টি কাজ: আজকের বাকি কাজ (নৈমিত্তিক সহ) ৫টির কম হলে সামনের দিনগুলোর সাধারণ কাজ যোগ হয়।
+        // আজ ৫টি বা বেশি থাকলে কিছুই যোগ হয় না (সবই স্ক্রলে)। নামাজ সবসময় শুধু আজকের।
+        var need = MIN_TASKS - (tl.size + nl.size)
+        val fut = ArrayList<Row>()
+        var off = 1
+        while (need > 0 && off <= LOOKAHEAD_DAYS) {
+            val d = Planner.shiftDate(s.iso, off)
+            val items = Planner.today(ctx, d)
+                .filter { !it.job.parent && it.job.pid.isEmpty() && it.status.isEmpty() }
+                .sortedBy { it.startH }
+            for (it in items) {
+                if (need <= 0) break
+                fut.add(Row(it, null, 24.0 * off + it.startH, "", null, false, false, false, d))
+                need--
+            }
+            off++
+        }
+        return nl + (tl + pl + fut).sortedBy { it.t }
     }
 }

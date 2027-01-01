@@ -10,19 +10,19 @@
             android:scaleType="fitCenter" android:contentDescription="নামাজ" />
         <TextView android:id="@+id/item_title"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="#172444" android:textSize="21sp" android:textStyle="bold" android:singleLine="true" />
+            android:textColor="#172444" android:textSize="22sp" android:textStyle="bold" android:singleLine="true" />
         <TextView android:id="@+id/item_time"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:layout_marginStart="10dp"
-            android:textColor="#556677" android:textSize="15sp" android:textStyle="bold" android:singleLine="true" />
+            android:textColor="#556677" android:textSize="16sp" android:textStyle="bold" android:singleLine="true" />
     </LinearLayout>
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:layout_marginTop="6dp">
-        <ImageView android:id="@+id/p1" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="14dp" android:scaleType="fitCenter" />
-        <ImageView android:id="@+id/p2" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="14dp" android:scaleType="fitCenter" />
-        <ImageView android:id="@+id/p3" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="14dp" android:scaleType="fitCenter" />
-        <ImageView android:id="@+id/p4" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="14dp" android:scaleType="fitCenter" />
-        <ImageView android:id="@+id/p5" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="14dp" android:scaleType="fitCenter" />
+        <ImageView android:id="@+id/p1" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="16dp" android:scaleType="fitCenter" />
+        <ImageView android:id="@+id/p2" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="16dp" android:scaleType="fitCenter" />
+        <ImageView android:id="@+id/p3" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="16dp" android:scaleType="fitCenter" />
+        <ImageView android:id="@+id/p4" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="16dp" android:scaleType="fitCenter" />
+        <ImageView android:id="@+id/p5" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:padding="16dp" android:scaleType="fitCenter" />
     </LinearLayout>
 </LinearLayout>
